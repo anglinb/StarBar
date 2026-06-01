@@ -1,0 +1,73 @@
+import XCTest
+@testable import Starbar
+
+final class MenuBarDisplayModeTests: XCTestCase {
+    func testLatencyMenuBarModeUsesLatestLatency() {
+        let snapshot = StarlinkSnapshot.sample
+
+        XCTAssertEqual(snapshot.menuBarTitle(mode: .latency), "24 ms")
+        XCTAssertEqual(snapshot.stackedLatencyMenuBarTitle, "LATENCY\n24 ms")
+    }
+
+    func testThroughputMenuBarModeUsesLiveDownUpRates() {
+        let snapshot = StarlinkSnapshot.sample
+
+        XCTAssertEqual(snapshot.menuBarTitle(mode: .throughput), "↓39 KB/s ↑11 KB/s")
+        XCTAssertEqual(snapshot.stackedThroughputMenuBarTitle, "↑  11 KB/s\n↓  39 KB/s")
+    }
+
+    func testSatelliteMenuBarModeFallsBackWhenLocalTelemetryHasNoSatellite() {
+        let snapshot = StarlinkSnapshot.sample
+
+        XCTAssertEqual(snapshot.menuBarTitle(mode: .satellite), "Satellite --")
+        XCTAssertEqual(snapshot.satelliteMenuBarDetail, "Not exposed by local Starlink telemetry yet")
+    }
+
+    func testPingAndPowerMenuBarModesUseHistory() {
+        let snapshot = StarlinkSnapshot.sample
+
+        XCTAssertEqual(snapshot.menuBarTitle(mode: .ping), "99.8%")
+        XCTAssertEqual(snapshot.stackedPingMenuBarTitle, "PING\n99.8%")
+        XCTAssertEqual(snapshot.menuBarTitle(mode: .power), "21 W")
+    }
+
+    func testMenuBarModesDeepLinkToMatchingScreens() {
+        XCTAssertEqual(MenuBarDisplayMode.status.destinationScreen, .home)
+        XCTAssertEqual(MenuBarDisplayMode.latency.destinationScreen, .latency)
+        XCTAssertEqual(MenuBarDisplayMode.throughput.destinationScreen, .throughput)
+        XCTAssertEqual(MenuBarDisplayMode.ping.destinationScreen, .pingSuccess)
+        XCTAssertEqual(MenuBarDisplayMode.power.destinationScreen, .powerDraw)
+        XCTAssertEqual(MenuBarDisplayMode.satellite.destinationScreen, .hardware)
+    }
+
+    func testStoredOrderPreservesUserOrderingAndRemovesDuplicates() {
+        let defaults = UserDefaults.standard
+        let previousSingle = defaults.string(forKey: MenuBarDisplayMode.storageKey)
+        let previousOrder = defaults.string(forKey: MenuBarDisplayMode.orderedStorageKey)
+        defer {
+            if let previousSingle {
+                defaults.set(previousSingle, forKey: MenuBarDisplayMode.storageKey)
+            } else {
+                defaults.removeObject(forKey: MenuBarDisplayMode.storageKey)
+            }
+            if let previousOrder {
+                defaults.set(previousOrder, forKey: MenuBarDisplayMode.orderedStorageKey)
+            } else {
+                defaults.removeObject(forKey: MenuBarDisplayMode.orderedStorageKey)
+            }
+        }
+
+        MenuBarDisplayMode.storedOrder = [.throughput, .latency, .throughput, .ping]
+
+        XCTAssertEqual(MenuBarDisplayMode.storedOrder, [.throughput, .latency, .ping])
+        XCTAssertEqual(MenuBarDisplayMode.stored, .throughput)
+    }
+
+    func testTrackedSatelliteMapperNormalizesFutureSatelliteField() {
+        let status: [String: Any] = [
+            "activeSatelliteId": 12345
+        ]
+
+        XCTAssertEqual(StarlinkMapper.mapTrackedSatellite(status), "SAT 12345")
+    }
+}

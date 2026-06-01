@@ -1,0 +1,464 @@
+import AppKit
+import Combine
+import SwiftUI
+
+@MainActor
+final class StatusBarController: NSObject {
+    private static let onboardingCompletedKey = "com.brian.starbar.onboarding.completed.v1"
+
+    private let store = StarbarStore()
+    private let popover = NSPopover()
+    private var statusItems: [MenuBarDisplayMode: NSStatusItem] = [:]
+    private var currentStatusModes: [MenuBarDisplayMode] = []
+    private var eventMonitor: EventMonitor?
+    private var snapshotCancellable: AnyCancellable?
+    private var settingsCancellable: AnyCancellable?
+    private var onboardingWindow: NSWindow?
+    private var currentPopoverScreen = StarbarScreen.home
+
+    func start() {
+        syncStatusItems(with: MenuBarDisplayMode.storedOrder)
+        configurePopover()
+        configureEventMonitor()
+        configureStoreObservation()
+        store.start()
+        showOnboardingIfNeeded()
+    }
+
+    private func configurePopover() {
+        popover.behavior = .transient
+        popover.contentSize = NSSize(width: 500, height: 720)
+        setPopoverContent(initialScreen: .home)
+    }
+
+    private func setPopoverContent(initialScreen: StarbarScreen) {
+        currentPopoverScreen = initialScreen
+        popover.contentViewController = NSHostingController(
+            rootView: MenuBarView(
+                store: store,
+                openSettings: { [weak self] in
+                    self?.openSettings()
+                },
+                quit: {
+                    NSApp.terminate(nil)
+                },
+                initialScreen: initialScreen
+            )
+        )
+    }
+
+    private func configureStoreObservation() {
+        snapshotCancellable = store.$snapshot
+            .receive(on: RunLoop.main)
+            .sink { [weak self] snapshot in
+                self?.updateStatusItem(for: snapshot)
+            }
+
+        settingsCancellable = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self else {
+                    return
+                }
+                self.syncStatusItems(with: MenuBarDisplayMode.storedOrder)
+                self.updateStatusItem(for: self.store.snapshot)
+            }
+    }
+
+    private func configureEventMonitor() {
+        eventMonitor = EventMonitor(mask: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+            guard let self, self.popover.isShown else {
+                return
+            }
+
+            self.closePopover()
+        }
+    }
+
+    @objc private func togglePopover(_ sender: AnyObject?) {
+        let anchor = sender as? NSView
+        let mode = mode(for: anchor)
+        let initialScreen = mode?.destinationScreen ?? .home
+
+        if popover.isShown {
+            if initialScreen == currentPopoverScreen {
+                closePopover()
+            } else {
+                openPopover(anchor: anchor, initialScreen: initialScreen)
+            }
+        } else {
+            openPopover(anchor: anchor, initialScreen: initialScreen)
+        }
+    }
+
+    private func openPopover(anchor: NSView? = nil, initialScreen: StarbarScreen = .home) {
+        guard let button = anchor ?? firstStatusButton else {
+            return
+        }
+
+        if popover.isShown {
+            popover.performClose(nil)
+        }
+
+        setPopoverContent(initialScreen: initialScreen)
+        store.refresh(includeObstructionMap: initialScreen == .obstructions)
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        eventMonitor?.start()
+    }
+
+    private func closePopover() {
+        popover.performClose(nil)
+        eventMonitor?.stop()
+    }
+
+    private func openSettings() {
+        closePopover()
+        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private var firstStatusButton: NSStatusBarButton? {
+        MenuBarDisplayMode.storedOrder.compactMap { statusItems[$0]?.button }.first
+            ?? statusItems.values.compactMap(\.button).first
+    }
+
+    private func syncStatusItems(with modes: [MenuBarDisplayMode]) {
+        let orderedModes = modes.isEmpty ? MenuBarDisplayMode.defaultOrder : modes
+
+        guard orderedModes != currentStatusModes else {
+            updateStatusItem(for: store.snapshot)
+            return
+        }
+
+        for item in statusItems.values {
+            NSStatusBar.system.removeStatusItem(item)
+        }
+        statusItems.removeAll()
+
+        for mode in orderedModes {
+            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            item.autosaveName = "com.brian.starbar.statusItem.\(mode.rawValue).v1"
+            item.isVisible = true
+            if let button = item.button {
+                button.identifier = NSUserInterfaceItemIdentifier(mode.rawValue)
+                button.imagePosition = .imageLeading
+                button.action = #selector(togglePopover(_:))
+                button.target = self
+            }
+            statusItems[mode] = item
+        }
+
+        currentStatusModes = orderedModes
+        updateStatusItem(for: store.snapshot)
+    }
+
+    private func mode(for anchor: NSView?) -> MenuBarDisplayMode? {
+        guard let identifier = anchor?.identifier?.rawValue else {
+            return nil
+        }
+
+        return MenuBarDisplayMode(rawValue: identifier)
+    }
+
+    private func showOnboardingIfNeeded() {
+        guard UserDefaults.standard.bool(forKey: Self.onboardingCompletedKey) == false else {
+            return
+        }
+
+        NSApp.setActivationPolicy(.regular)
+
+        let controller = NSHostingController(
+            rootView: StarbarOnboardingView(
+                openStarbar: { [weak self] in
+                    self?.completeOnboarding(openPopover: true)
+                },
+                dismiss: { [weak self] in
+                    self?.dismissOnboarding(markComplete: false)
+                }
+            )
+        )
+        let window = NSWindow(contentViewController: controller)
+        window.title = "Welcome to Starbar"
+        window.styleMask = [.titled, .closable, .miniaturizable]
+        window.setContentSize(NSSize(width: 540, height: 560))
+        window.center()
+        window.isRestorable = false
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        onboardingWindow = window
+
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func completeOnboarding(openPopover: Bool) {
+        dismissOnboarding(markComplete: true)
+
+        guard openPopover else {
+            return
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.openPopover()
+        }
+    }
+
+    private func dismissOnboarding(markComplete: Bool) {
+        if markComplete {
+            UserDefaults.standard.set(true, forKey: Self.onboardingCompletedKey)
+        }
+
+        onboardingWindow?.delegate = nil
+        onboardingWindow?.close()
+        onboardingWindow = nil
+        NSApp.setActivationPolicy(.accessory)
+    }
+
+    private func updateStatusItem(for snapshot: StarlinkSnapshot) {
+        for mode in MenuBarDisplayMode.storedOrder {
+            guard let statusItem = statusItems[mode], let button = statusItem.button else {
+                continue
+            }
+
+            let image = NSImage(systemSymbolName: statusIconName(for: snapshot, mode: mode), accessibilityDescription: snapshot.primaryIssue)
+            image?.isTemplate = true
+            if let stackedTitle = stackedMenuBarTitle(for: snapshot, mode: mode) {
+                button.image = nil
+                button.alignment = .center
+                button.cell?.wraps = true
+                button.cell?.usesSingleLineMode = false
+                button.attributedTitle = Self.stackedMenuBarTitle(stackedTitle)
+                statusItem.length = Self.stackedMenuBarWidth(for: stackedTitle)
+            } else {
+                button.image = image
+                button.alignment = .natural
+                button.cell?.wraps = false
+                button.cell?.usesSingleLineMode = true
+                button.title = " \(snapshot.menuBarTitle(mode: mode))"
+                statusItem.length = NSStatusItem.variableLength
+            }
+            button.toolTip = "\(mode.title): \(snapshot.primaryIssue)"
+            statusItem.isVisible = true
+        }
+    }
+
+    private func stackedMenuBarTitle(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String? {
+        switch mode {
+        case .latency:
+            return snapshot.stackedLatencyMenuBarTitle
+        case .ping:
+            return snapshot.stackedPingMenuBarTitle
+        case .throughput:
+            return snapshot.stackedThroughputMenuBarTitle
+        case .status, .power, .satellite:
+            return nil
+        }
+    }
+
+    private static func stackedMenuBarTitle(_ title: String) -> NSAttributedString {
+        let paragraphStyle = NSMutableParagraphStyle()
+        paragraphStyle.alignment = .center
+        paragraphStyle.lineHeightMultiple = 0.82
+        paragraphStyle.minimumLineHeight = 9
+        paragraphStyle.maximumLineHeight = 10
+
+        return NSAttributedString(
+            string: title,
+            attributes: [
+                .font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold),
+                .foregroundColor: NSColor.labelColor,
+                .paragraphStyle: paragraphStyle,
+                .baselineOffset: -1
+            ]
+        )
+    }
+
+    private static func stackedMenuBarWidth(for title: String) -> CGFloat {
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold)
+        let longestLineWidth = title
+            .split(separator: "\n")
+            .map { NSAttributedString(string: String($0), attributes: [.font: font]).size().width }
+            .max() ?? 34
+
+        return ceil(longestLineWidth + 18)
+    }
+
+    private func statusIconName(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String {
+        if mode != .status {
+            return mode.systemImage
+        }
+
+        switch snapshot.health {
+        case .healthy:
+            return "checkmark.seal.fill"
+        case .degraded:
+            return "exclamationmark.triangle.fill"
+        case .offline:
+            return "wifi.slash"
+        case .unavailable:
+            return "questionmark.circle"
+        }
+    }
+}
+
+extension StatusBarController: NSWindowDelegate {
+    nonisolated func windowWillClose(_ notification: Notification) {
+        Task { @MainActor [weak self] in
+            self?.onboardingWindow = nil
+            NSApp.setActivationPolicy(.accessory)
+        }
+    }
+}
+
+private struct StarbarOnboardingView: View {
+    var openStarbar: () -> Void
+    var dismiss: () -> Void
+
+    @State private var step = OnboardingStep.welcome
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            switch step {
+            case .welcome:
+                welcomeScreen
+            case .menuBar:
+                menuBarScreen
+            }
+
+            Spacer(minLength: 24)
+
+            footer
+        }
+        .padding(28)
+        .frame(width: 540, height: 560)
+        .background(StarbarTheme.background)
+        .preferredColorScheme(.dark)
+    }
+
+    private var welcomeScreen: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 14) {
+                ZStack {
+                    Circle()
+                        .fill(Color.white.opacity(0.10))
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                        .font(.system(size: 24, weight: .medium))
+                        .foregroundStyle(.white)
+                }
+                .frame(width: 52, height: 52)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Starbar")
+                        .font(StarbarFonts.bold(28))
+                        .foregroundStyle(.white)
+                    Text("Live Starlink telemetry in your Mac menu bar.")
+                        .font(StarbarFonts.regular(15))
+                        .foregroundStyle(Color.white.opacity(0.62))
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 14) {
+                OnboardingRow(
+                    systemImage: "chart.line.uptrend.xyaxis",
+                    title: "Watch the connection",
+                    detail: "Latency, throughput, ping success, power draw, and recent events stay one click away."
+                )
+                OnboardingRow(
+                    systemImage: "shippingbox",
+                    title: "Explore the hardware",
+                    detail: "Inspect the same Starlink hardware views and diagnostic flows from the local app."
+                )
+                OnboardingRow(
+                    systemImage: "lock.shield",
+                    title: "Local first",
+                    detail: "Starbar reads the telemetry your Mac can reach on the local network."
+                )
+            }
+            .padding(.top, 32)
+        }
+    }
+
+    private var menuBarScreen: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("What do you want to see in your menu bar?")
+                    .font(StarbarFonts.bold(24))
+                    .foregroundStyle(.white)
+                Text("Choose the metrics you want and put them in the order they should appear.")
+                    .font(StarbarFonts.regular(14))
+                    .foregroundStyle(Color.white.opacity(0.62))
+            }
+
+            MenuBarDisplayConfigurator()
+        }
+    }
+
+    private var footer: some View {
+        HStack(spacing: 12) {
+            Button(step == .welcome ? "Not now" : "Back") {
+                if step == .welcome {
+                    dismiss()
+                } else {
+                    step = .welcome
+                }
+            }
+            .buttonStyle(.plain)
+            .font(StarbarFonts.bold(14))
+            .foregroundStyle(Color.white.opacity(0.68))
+            .padding(.horizontal, 14)
+            .frame(height: 38)
+
+            Spacer(minLength: 0)
+
+            Button(action: primaryAction) {
+                Label(step == .welcome ? "Continue" : "Open Starbar", systemImage: step == .welcome ? "arrow.right" : "menubar.rectangle")
+                    .font(StarbarFonts.bold(14))
+                    .foregroundStyle(Color.black)
+                    .padding(.horizontal, 16)
+                    .frame(height: 38)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut(.defaultAction)
+        }
+    }
+
+    private func primaryAction() {
+        switch step {
+        case .welcome:
+            step = .menuBar
+        case .menuBar:
+            openStarbar()
+        }
+    }
+
+    private enum OnboardingStep {
+        case welcome
+        case menuBar
+    }
+}
+
+private struct OnboardingRow: View {
+    var systemImage: String
+    var title: String
+    var detail: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(StarbarTheme.accent)
+                .frame(width: 24, height: 24)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(StarbarFonts.bold(15))
+                    .foregroundStyle(.white)
+                Text(detail)
+                    .font(StarbarFonts.regular(13))
+                    .foregroundStyle(Color.white.opacity(0.58))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}

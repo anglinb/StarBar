@@ -1,0 +1,16 @@
+{
+  "name": "starbar",
+  "version": "1.0.0",
+  "description": "Starbar is a native macOS menu bar app scaffolded with SwiftUI and AppKit.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}
