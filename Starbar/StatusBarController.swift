@@ -234,24 +234,44 @@ final class StatusBarController: NSObject {
 
     @discardableResult
     static func configureMenuBarButton(_ button: NSButton, snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> CGFloat {
-        let image = NSImage(systemSymbolName: statusIconName(for: snapshot, mode: mode), accessibilityDescription: snapshot.primaryIssue)
-        image?.isTemplate = true
+        button.font = normalMenuBarFont
+        button.image = nil
+        button.title = ""
+        button.attributedTitle = NSAttributedString(string: "")
+        button.alignment = .center
+        button.cell?.wraps = false
+        button.cell?.usesSingleLineMode = true
+
+        let length = menuBarWidth(for: snapshot, mode: mode)
+        installMenuBarContentView(in: button, snapshot: snapshot, mode: mode)
+        return length
+    }
+
+    private static func installMenuBarContentView(in button: NSButton, snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) {
+        button.subviews
+            .compactMap { $0 as? MenuBarButtonContentView }
+            .forEach { $0.removeFromSuperview() }
+
+        let contentView = MenuBarButtonContentView(snapshot: snapshot, mode: mode)
+        contentView.frame = button.bounds
+        contentView.autoresizingMask = [.width, .height]
+        button.addSubview(contentView)
+    }
+
+    static func menuBarWidth(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> CGFloat {
         if let stackedTitle = stackedMenuBarTitle(for: snapshot, mode: mode) {
-            button.image = nil
-            button.alignment = .center
-            button.cell?.wraps = true
-            button.cell?.usesSingleLineMode = false
-            button.attributedTitle = stackedMenuBarTitle(stackedTitle, mode: mode)
             return stackedMenuBarWidth(for: stackedTitle, mode: mode)
         }
 
-        button.image = image
-        button.alignment = .natural
-        button.cell?.wraps = false
-        button.cell?.usesSingleLineMode = true
-        button.attributedTitle = NSAttributedString(string: "")
-        button.title = " \(snapshot.menuBarTitle(mode: mode))"
-        return NSStatusItem.variableLength
+        let iconWidth: CGFloat = 11
+        let iconTextGap: CGFloat = 6
+        let horizontalPadding: CGFloat = 14
+        let titleWidth = NSAttributedString(
+            string: snapshot.menuBarTitle(mode: mode),
+            attributes: [.font: normalMenuBarFont]
+        ).size().width
+
+        return ceil(iconWidth + iconTextGap + titleWidth + horizontalPadding)
     }
 
     static func stackedMenuBarTitle(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String? {
@@ -274,8 +294,8 @@ final class StatusBarController: NSObject {
 
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.alignment = .center
-        paragraphStyle.minimumLineHeight = 10
-        paragraphStyle.maximumLineHeight = 10
+        paragraphStyle.minimumLineHeight = 9
+        paragraphStyle.maximumLineHeight = 9
 
         let attributedTitle = NSMutableAttributedString(
             string: title,
@@ -283,7 +303,7 @@ final class StatusBarController: NSObject {
                 .font: stackedMenuBarValueFont(for: mode),
                 .foregroundColor: NSColor.labelColor,
                 .paragraphStyle: paragraphStyle,
-                .baselineOffset: -1.5
+                .baselineOffset: -2.8
             ]
         )
 
@@ -293,15 +313,15 @@ final class StatusBarController: NSObject {
             let valueLength = title.count - valueStart
             attributedTitle.addAttributes(
                 [
-                    .font: NSFont.systemFont(ofSize: 9, weight: .bold),
-                    .baselineOffset: -0.5
+                    .font: stackedMenuBarLabelFont,
+                    .baselineOffset: -1.8
                 ],
                 range: NSRange(location: 0, length: labelLength)
             )
             attributedTitle.addAttributes(
                 [
                     .font: stackedMenuBarValueFont(for: mode),
-                    .baselineOffset: -2
+                    .baselineOffset: -3.1
                 ],
                 range: NSRange(location: valueStart, length: valueLength)
             )
@@ -320,7 +340,7 @@ final class StatusBarController: NSObject {
             .map { line -> CGFloat in
                 let font = mode == .throughput || line.contains("/") || line.contains("%") || line.contains("ms")
                     ? stackedMenuBarValueFont(for: mode)
-                    : NSFont.systemFont(ofSize: 9, weight: .bold)
+                    : stackedMenuBarLabelFont
                 return NSAttributedString(string: String(line), attributes: [.font: font]).size().width
             }
             .max() ?? 34
@@ -332,8 +352,8 @@ final class StatusBarController: NSObject {
         let metrics = throughputMenuBarMetrics(for: title)
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.alignment = .left
-        paragraphStyle.minimumLineHeight = 10.5
-        paragraphStyle.maximumLineHeight = 10.5
+        paragraphStyle.minimumLineHeight = 9.25
+        paragraphStyle.maximumLineHeight = 9.25
         paragraphStyle.tabStops = [
             NSTextTab(textAlignment: .right, location: metrics.amountRightEdge),
             NSTextTab(textAlignment: .left, location: metrics.unitLeftEdge)
@@ -346,7 +366,7 @@ final class StatusBarController: NSObject {
                 .font: throughputValueFont,
                 .foregroundColor: NSColor.labelColor,
                 .paragraphStyle: paragraphStyle,
-                .baselineOffset: -2.25
+                .baselineOffset: -3.1
             ]
         )
         let fullRange = NSRange(location: 0, length: attributedTitle.length)
@@ -363,7 +383,7 @@ final class StatusBarController: NSObject {
             attributedTitle.addAttributes(
                 [
                     .font: throughputArrowFont,
-                    .baselineOffset: -1.8
+                    .baselineOffset: -2.7
                 ],
                 range: arrowRange
             )
@@ -387,10 +407,10 @@ final class StatusBarController: NSObject {
             .map { NSAttributedString(string: $0, attributes: [.font: throughputValueFont]).size().width }
             .max() ?? 25
 
-        let arrowColumnWidth: CGFloat = 11
-        let arrowToAmountGap: CGFloat = 11
-        let amountToUnitGap: CGFloat = 5
-        let horizontalPadding: CGFloat = 9
+        let arrowColumnWidth: CGFloat = 10
+        let arrowToAmountGap: CGFloat = 9
+        let amountToUnitGap: CGFloat = 4
+        let horizontalPadding: CGFloat = 8
         let amountRightEdge = arrowColumnWidth + arrowToAmountGap + amountWidth
         let unitLeftEdge = amountRightEdge + amountToUnitGap
 
@@ -404,20 +424,28 @@ final class StatusBarController: NSObject {
     static func stackedMenuBarValueFont(for mode: MenuBarDisplayMode) -> NSFont {
         switch mode {
         case .latency, .ping:
-            return NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .semibold)
+            return NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold)
         case .throughput:
             return throughputValueFont
         case .status, .power, .satellite:
-            return NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+            return NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold)
         }
     }
 
+    static var normalMenuBarFont: NSFont {
+        NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
+    }
+
+    static var stackedMenuBarLabelFont: NSFont {
+        NSFont.systemFont(ofSize: 7.5, weight: .semibold)
+    }
+
     static var throughputValueFont: NSFont {
-        NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .medium)
+        NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .medium)
     }
 
     static var throughputArrowFont: NSFont {
-        NSFont.systemFont(ofSize: 10.5, weight: .semibold)
+        NSFont.systemFont(ofSize: 9, weight: .semibold)
     }
 
     static func statusIconName(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String {
@@ -444,6 +472,163 @@ extension StatusBarController: NSWindowDelegate {
             self?.onboardingWindow = nil
             NSApp.setActivationPolicy(.accessory)
         }
+    }
+}
+
+@MainActor
+private final class MenuBarButtonContentView: NSView {
+    private let snapshot: StarlinkSnapshot
+    private let mode: MenuBarDisplayMode
+
+    override var isFlipped: Bool { true }
+
+    init(snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) {
+        self.snapshot = snapshot
+        self.mode = mode
+        super.init(frame: .zero)
+        wantsLayer = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        nil
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+
+        if mode == .throughput, let title = StatusBarController.stackedMenuBarTitle(for: snapshot, mode: mode) {
+            drawThroughput(title)
+            return
+        }
+
+        if let title = StatusBarController.stackedMenuBarTitle(for: snapshot, mode: mode) {
+            drawStacked(title)
+            return
+        }
+
+        drawNormal()
+    }
+
+    private func drawNormal() {
+        let title = snapshot.menuBarTitle(mode: mode)
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: StatusBarController.normalMenuBarFont,
+            .foregroundColor: NSColor.labelColor
+        ]
+        let titleSize = NSAttributedString(string: title, attributes: attributes).size()
+        let iconSize: CGFloat = 11
+        let gap: CGFloat = 6
+        let totalWidth = iconSize + gap + titleSize.width
+        let rowHeight = max(iconSize, titleSize.height)
+        let x = floor((bounds.width - totalWidth) / 2)
+        let y = floor((bounds.height - rowHeight) / 2) + 2
+
+        drawIcon(
+            named: StatusBarController.statusIconName(for: snapshot, mode: mode),
+            in: NSRect(
+                x: x,
+                y: y + floor((rowHeight - iconSize) / 2),
+                width: iconSize,
+                height: iconSize
+            )
+        )
+        title.draw(
+            at: NSPoint(
+                x: x + iconSize + gap,
+                y: y + floor((rowHeight - titleSize.height) / 2) - 0.5
+            ),
+            withAttributes: attributes
+        )
+    }
+
+    private func drawStacked(_ title: String) {
+        let parts = title.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count >= 2 else {
+            return
+        }
+
+        let labelAttributes: [NSAttributedString.Key: Any] = [
+            .font: StatusBarController.stackedMenuBarLabelFont,
+            .foregroundColor: NSColor.labelColor
+        ]
+        let valueAttributes: [NSAttributedString.Key: Any] = [
+            .font: StatusBarController.stackedMenuBarValueFont(for: mode),
+            .foregroundColor: NSColor.labelColor
+        ]
+        let labelSize = NSAttributedString(string: parts[0], attributes: labelAttributes).size()
+        let valueSize = NSAttributedString(string: parts[1], attributes: valueAttributes).size()
+        let lineGap: CGFloat = -1
+        let totalHeight = labelSize.height + valueSize.height + lineGap
+        let y = floor((bounds.height - totalHeight) / 2) + 2
+
+        parts[0].draw(
+            at: NSPoint(x: floor((bounds.width - labelSize.width) / 2), y: y),
+            withAttributes: labelAttributes
+        )
+        parts[1].draw(
+            at: NSPoint(x: floor((bounds.width - valueSize.width) / 2), y: y + labelSize.height + lineGap),
+            withAttributes: valueAttributes
+        )
+    }
+
+    private func drawThroughput(_ title: String) {
+        let rows = title.split(separator: "\n", omittingEmptySubsequences: false).map { row in
+            row.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+        }
+        guard rows.count >= 2, rows[0].count >= 3, rows[1].count >= 3 else {
+            return
+        }
+
+        let metrics = StatusBarController.throughputMenuBarMetrics(for: title)
+        let arrowAttributes: [NSAttributedString.Key: Any] = [
+            .font: StatusBarController.throughputArrowFont,
+            .foregroundColor: NSColor.labelColor
+        ]
+        let valueAttributes: [NSAttributedString.Key: Any] = [
+            .font: StatusBarController.throughputValueFont,
+            .foregroundColor: NSColor.labelColor
+        ]
+        let lineHeight: CGFloat = 10
+        let totalHeight: CGFloat = lineHeight * 2
+        let originX = floor((bounds.width - metrics.totalWidth) / 2)
+        let originY = floor((bounds.height - totalHeight) / 2) + 2
+
+        for (index, row) in rows.prefix(2).enumerated() {
+            let y = originY + CGFloat(index) * lineHeight
+            let arrow = row[0]
+            let amount = row[1]
+            let unit = row[2]
+            let amountSize = NSAttributedString(string: amount, attributes: valueAttributes).size()
+
+            arrow.draw(at: NSPoint(x: originX, y: y), withAttributes: arrowAttributes)
+            amount.draw(
+                at: NSPoint(x: originX + metrics.amountRightEdge - amountSize.width, y: y),
+                withAttributes: valueAttributes
+            )
+            unit.draw(at: NSPoint(x: originX + metrics.unitLeftEdge, y: y), withAttributes: valueAttributes)
+        }
+    }
+
+    private func drawIcon(named name: String, in rect: NSRect) {
+        let config = NSImage.SymbolConfiguration(pointSize: rect.height, weight: .medium)
+        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(config) else {
+            return
+        }
+
+        guard let tintedImage = image.copy() as? NSImage else {
+            return
+        }
+        tintedImage.lockFocus()
+        NSColor.labelColor.set()
+        NSRect(origin: .zero, size: tintedImage.size).fill(using: .sourceAtop)
+        tintedImage.unlockFocus()
+        tintedImage.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
     }
 }
 
