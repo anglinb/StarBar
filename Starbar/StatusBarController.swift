@@ -227,8 +227,8 @@ final class StatusBarController: NSObject {
                 button.alignment = .center
                 button.cell?.wraps = true
                 button.cell?.usesSingleLineMode = false
-                button.attributedTitle = Self.stackedMenuBarTitle(stackedTitle)
-                statusItem.length = Self.stackedMenuBarWidth(for: stackedTitle)
+                button.attributedTitle = Self.stackedMenuBarTitle(stackedTitle, mode: mode)
+                statusItem.length = Self.stackedMenuBarWidth(for: stackedTitle, mode: mode)
             } else {
                 button.image = image
                 button.alignment = .natural
@@ -255,32 +255,68 @@ final class StatusBarController: NSObject {
         }
     }
 
-    private static func stackedMenuBarTitle(_ title: String) -> NSAttributedString {
+    private static func stackedMenuBarTitle(_ title: String, mode: MenuBarDisplayMode) -> NSAttributedString {
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.alignment = .center
-        paragraphStyle.lineHeightMultiple = 0.82
-        paragraphStyle.minimumLineHeight = 9
+        paragraphStyle.minimumLineHeight = 10
         paragraphStyle.maximumLineHeight = 10
 
-        return NSAttributedString(
+        let attributedTitle = NSMutableAttributedString(
             string: title,
             attributes: [
-                .font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold),
+                .font: stackedMenuBarValueFont(for: mode),
                 .foregroundColor: NSColor.labelColor,
                 .paragraphStyle: paragraphStyle,
-                .baselineOffset: -1
+                .baselineOffset: -1.5
             ]
         )
+
+        if mode != .throughput, let newlineRange = title.range(of: "\n") {
+            let labelLength = title.distance(from: title.startIndex, to: newlineRange.lowerBound)
+            let valueStart = title.distance(from: title.startIndex, to: newlineRange.upperBound)
+            let valueLength = title.count - valueStart
+            attributedTitle.addAttributes(
+                [
+                    .font: NSFont.systemFont(ofSize: 9, weight: .bold),
+                    .baselineOffset: -0.5
+                ],
+                range: NSRange(location: 0, length: labelLength)
+            )
+            attributedTitle.addAttributes(
+                [
+                    .font: stackedMenuBarValueFont(for: mode),
+                    .baselineOffset: -2
+                ],
+                range: NSRange(location: valueStart, length: valueLength)
+            )
+        }
+
+        return attributedTitle
     }
 
-    private static func stackedMenuBarWidth(for title: String) -> CGFloat {
-        let font = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold)
+    private static func stackedMenuBarWidth(for title: String, mode: MenuBarDisplayMode) -> CGFloat {
         let longestLineWidth = title
             .split(separator: "\n")
-            .map { NSAttributedString(string: String($0), attributes: [.font: font]).size().width }
+            .map { line -> CGFloat in
+                let font = mode == .throughput || line.contains("/") || line.contains("%") || line.contains("ms")
+                    ? stackedMenuBarValueFont(for: mode)
+                    : NSFont.systemFont(ofSize: 9, weight: .bold)
+                return NSAttributedString(string: String(line), attributes: [.font: font]).size().width
+            }
             .max() ?? 34
 
-        return ceil(longestLineWidth + 18)
+        return ceil(longestLineWidth + (mode == .throughput ? 18 : 14))
+    }
+
+    private static func stackedMenuBarValueFont(for mode: MenuBarDisplayMode) -> NSFont {
+        switch mode {
+        case .latency, .ping:
+            return NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .semibold)
+        case .throughput:
+            return NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+        case .status, .power, .satellite:
+            return NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+        }
     }
 
     private func statusIconName(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String {
