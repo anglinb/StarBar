@@ -2,7 +2,7 @@ import AppKit
 import Combine
 import SwiftUI
 
-private struct ThroughputMenuBarMetrics {
+struct ThroughputMenuBarMetrics {
     var amountRightEdge: CGFloat
     var unitLeftEdge: CGFloat
     var totalWidth: CGFloat
@@ -226,29 +226,35 @@ final class StatusBarController: NSObject {
                 continue
             }
 
-            let image = NSImage(systemSymbolName: statusIconName(for: snapshot, mode: mode), accessibilityDescription: snapshot.primaryIssue)
-            image?.isTemplate = true
-            if let stackedTitle = stackedMenuBarTitle(for: snapshot, mode: mode) {
-                button.image = nil
-                button.alignment = .center
-                button.cell?.wraps = true
-                button.cell?.usesSingleLineMode = false
-                button.attributedTitle = Self.stackedMenuBarTitle(stackedTitle, mode: mode)
-                statusItem.length = Self.stackedMenuBarWidth(for: stackedTitle, mode: mode)
-            } else {
-                button.image = image
-                button.alignment = .natural
-                button.cell?.wraps = false
-                button.cell?.usesSingleLineMode = true
-                button.title = " \(snapshot.menuBarTitle(mode: mode))"
-                statusItem.length = NSStatusItem.variableLength
-            }
+            statusItem.length = Self.configureMenuBarButton(button, snapshot: snapshot, mode: mode)
             button.toolTip = "\(mode.title): \(snapshot.primaryIssue)"
             statusItem.isVisible = true
         }
     }
 
-    private func stackedMenuBarTitle(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String? {
+    @discardableResult
+    static func configureMenuBarButton(_ button: NSButton, snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> CGFloat {
+        let image = NSImage(systemSymbolName: statusIconName(for: snapshot, mode: mode), accessibilityDescription: snapshot.primaryIssue)
+        image?.isTemplate = true
+        if let stackedTitle = stackedMenuBarTitle(for: snapshot, mode: mode) {
+            button.image = nil
+            button.alignment = .center
+            button.cell?.wraps = true
+            button.cell?.usesSingleLineMode = false
+            button.attributedTitle = stackedMenuBarTitle(stackedTitle, mode: mode)
+            return stackedMenuBarWidth(for: stackedTitle, mode: mode)
+        }
+
+        button.image = image
+        button.alignment = .natural
+        button.cell?.wraps = false
+        button.cell?.usesSingleLineMode = true
+        button.attributedTitle = NSAttributedString(string: "")
+        button.title = " \(snapshot.menuBarTitle(mode: mode))"
+        return NSStatusItem.variableLength
+    }
+
+    static func stackedMenuBarTitle(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String? {
         switch mode {
         case .latency:
             return snapshot.stackedLatencyMenuBarTitle
@@ -261,7 +267,7 @@ final class StatusBarController: NSObject {
         }
     }
 
-    private static func stackedMenuBarTitle(_ title: String, mode: MenuBarDisplayMode) -> NSAttributedString {
+    static func stackedMenuBarTitle(_ title: String, mode: MenuBarDisplayMode) -> NSAttributedString {
         if mode == .throughput {
             return throughputMenuBarTitle(title)
         }
@@ -304,7 +310,7 @@ final class StatusBarController: NSObject {
         return attributedTitle
     }
 
-    private static func stackedMenuBarWidth(for title: String, mode: MenuBarDisplayMode) -> CGFloat {
+    static func stackedMenuBarWidth(for title: String, mode: MenuBarDisplayMode) -> CGFloat {
         if mode == .throughput {
             return throughputMenuBarMetrics(for: title).totalWidth
         }
@@ -322,7 +328,7 @@ final class StatusBarController: NSObject {
         return ceil(longestLineWidth + (mode == .throughput ? 10 : 14))
     }
 
-    private static func throughputMenuBarTitle(_ title: String) -> NSAttributedString {
+    static func throughputMenuBarTitle(_ title: String) -> NSAttributedString {
         let metrics = throughputMenuBarMetrics(for: title)
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.alignment = .left
@@ -368,7 +374,7 @@ final class StatusBarController: NSObject {
         return attributedTitle
     }
 
-    private static func throughputMenuBarMetrics(for title: String) -> ThroughputMenuBarMetrics {
+    static func throughputMenuBarMetrics(for title: String) -> ThroughputMenuBarMetrics {
         let rows = title.split(separator: "\n").map { row in
             row.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
         }
@@ -395,7 +401,7 @@ final class StatusBarController: NSObject {
         )
     }
 
-    private static func stackedMenuBarValueFont(for mode: MenuBarDisplayMode) -> NSFont {
+    static func stackedMenuBarValueFont(for mode: MenuBarDisplayMode) -> NSFont {
         switch mode {
         case .latency, .ping:
             return NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .semibold)
@@ -406,15 +412,15 @@ final class StatusBarController: NSObject {
         }
     }
 
-    private static var throughputValueFont: NSFont {
+    static var throughputValueFont: NSFont {
         NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .medium)
     }
 
-    private static var throughputArrowFont: NSFont {
+    static var throughputArrowFont: NSFont {
         NSFont.systemFont(ofSize: 10.5, weight: .semibold)
     }
 
-    private func statusIconName(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String {
+    static func statusIconName(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String {
         if mode != .status {
             return mode.systemImage
         }
