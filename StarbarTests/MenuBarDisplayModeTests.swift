@@ -13,7 +13,18 @@ final class MenuBarDisplayModeTests: XCTestCase {
         let snapshot = StarlinkSnapshot.sample
 
         XCTAssertEqual(snapshot.menuBarTitle(mode: .throughput), "↓39 KB/s ↑11 KB/s")
-        XCTAssertEqual(snapshot.stackedThroughputMenuBarTitle, "↑  11 KB/s\n↓  39 KB/s")
+        XCTAssertEqual(snapshot.stackedThroughputMenuBarTitle, "↑ 11 KB/s\n↓ 39 KB/s")
+    }
+
+    func testStackedThroughputMenuBarTitleAlignsAmountsAndUnits() {
+        var history = HistorySummary.sample
+        history.currentUploadMbps = 0.304
+        history.currentDownloadMbps = 8.0
+
+        var snapshot = StarlinkSnapshot.sample
+        snapshot.history = history
+
+        XCTAssertEqual(snapshot.stackedThroughputMenuBarTitle, "↑  38 KB/s\n↓ 1.0 MB/s")
     }
 
     func testSatelliteMenuBarModeFallsBackWhenLocalTelemetryHasNoSatellite() {

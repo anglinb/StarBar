@@ -17,6 +17,25 @@ enum StarbarHealth: String, Sendable {
     }
 }
 
+private struct MenuBarThroughputValue {
+    var amount: String
+    var unit: String
+
+    var formatted: String {
+        "\(amount) \(unit)"
+    }
+}
+
+private extension String {
+    func leftPadded(to width: Int) -> String {
+        guard count < width else {
+            return self
+        }
+
+        return String(repeating: " ", count: width - count) + self
+    }
+}
+
 struct DishStatus: Equatable, Sendable {
     var hardwareVersion: String
     var softwareVersion: String
@@ -703,7 +722,7 @@ struct StarlinkSnapshot: Equatable, Sendable {
             return nil
         }
 
-        return "↓\(throughput.download) ↑\(throughput.upload)"
+        return "↓\(throughput.download.formatted) ↑\(throughput.upload.formatted)"
     }
 
     var stackedThroughputMenuBarTitle: String? {
@@ -711,10 +730,14 @@ struct StarlinkSnapshot: Equatable, Sendable {
             return nil
         }
 
-        return "↑  \(throughput.upload)\n↓  \(throughput.download)"
+        let amountWidth = max(throughput.upload.amount.count, throughput.download.amount.count)
+        let uploadAmount = throughput.upload.amount.leftPadded(to: amountWidth)
+        let downloadAmount = throughput.download.amount.leftPadded(to: amountWidth)
+
+        return "↑ \(uploadAmount) \(throughput.upload.unit)\n↓ \(downloadAmount) \(throughput.download.unit)"
     }
 
-    private var menuBarThroughputValues: (download: String, upload: String)? {
+    private var menuBarThroughputValues: (download: MenuBarThroughputValue, upload: MenuBarThroughputValue)? {
         let downMbps = history?.currentDownloadMbps ?? dishStatus?.downlinkMbps
         let upMbps = history?.currentUploadMbps ?? dishStatus?.uplinkMbps
         guard let downMbps, let upMbps else {
@@ -722,8 +745,8 @@ struct StarlinkSnapshot: Equatable, Sendable {
         }
 
         return (
-            download: formatMenuBarThroughput(downMbps),
-            upload: formatMenuBarThroughput(upMbps)
+            download: formatMenuBarThroughputValue(downMbps),
+            upload: formatMenuBarThroughputValue(upMbps)
         )
     }
 
@@ -752,14 +775,18 @@ struct StarlinkSnapshot: Equatable, Sendable {
     }
 
     private func formatMenuBarThroughput(_ mbps: Double) -> String {
+        formatMenuBarThroughputValue(mbps).formatted
+    }
+
+    private func formatMenuBarThroughputValue(_ mbps: Double) -> MenuBarThroughputValue {
         let kbps = mbps * 125
         if kbps < 1 {
-            return "\(max(0, Int((kbps * 1000).rounded()))) B/s"
+            return MenuBarThroughputValue(amount: "\(max(0, Int((kbps * 1000).rounded())))", unit: "B/s")
         }
         if kbps < 1000 {
-            return "\(Int(kbps.rounded())) KB/s"
+            return MenuBarThroughputValue(amount: "\(Int(kbps.rounded()))", unit: "KB/s")
         }
-        return "\(String(format: "%.1f", kbps / 1000)) MB/s"
+        return MenuBarThroughputValue(amount: String(format: "%.1f", kbps / 1000), unit: "MB/s")
     }
 
     var latencyMenuBarTitle: String {

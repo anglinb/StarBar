@@ -305,7 +305,7 @@ final class StatusBarController: NSObject {
             }
             .max() ?? 34
 
-        return ceil(longestLineWidth + (mode == .throughput ? 18 : 14))
+        return ceil(longestLineWidth + (mode == .throughput ? 10 : 14))
     }
 
     private static func stackedMenuBarValueFont(for mode: MenuBarDisplayMode) -> NSFont {
@@ -313,7 +313,7 @@ final class StatusBarController: NSObject {
         case .latency, .ping:
             return NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .semibold)
         case .throughput:
-            return NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+            return NSFont.monospacedSystemFont(ofSize: 10, weight: .semibold)
         case .status, .power, .satellite:
             return NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
         }
