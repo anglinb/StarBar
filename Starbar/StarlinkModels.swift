@@ -26,16 +26,6 @@ private struct MenuBarThroughputValue {
     }
 }
 
-private extension String {
-    func leftPadded(to width: Int) -> String {
-        guard count < width else {
-            return self
-        }
-
-        return String(repeating: " ", count: width - count) + self
-    }
-}
-
 struct DishStatus: Equatable, Sendable {
     var hardwareVersion: String
     var softwareVersion: String
@@ -730,11 +720,7 @@ struct StarlinkSnapshot: Equatable, Sendable {
             return nil
         }
 
-        let amountWidth = max(throughput.upload.amount.count, throughput.download.amount.count)
-        let uploadAmount = throughput.upload.amount.leftPadded(to: amountWidth)
-        let downloadAmount = throughput.download.amount.leftPadded(to: amountWidth)
-
-        return "↑ \(uploadAmount) \(throughput.upload.unit)\n↓ \(downloadAmount) \(throughput.download.unit)"
+        return "↑\t\(throughput.upload.amount)\t\(throughput.upload.unit)\n↓\t\(throughput.download.amount)\t\(throughput.download.unit)"
     }
 
     private var menuBarThroughputValues: (download: MenuBarThroughputValue, upload: MenuBarThroughputValue)? {

@@ -2,6 +2,12 @@ import AppKit
 import Combine
 import SwiftUI
 
+private struct ThroughputMenuBarMetrics {
+    var amountRightEdge: CGFloat
+    var unitLeftEdge: CGFloat
+    var totalWidth: CGFloat
+}
+
 @MainActor
 final class StatusBarController: NSObject {
     private static let onboardingCompletedKey = "com.brian.starbar.onboarding.completed.v1"
@@ -256,6 +262,10 @@ final class StatusBarController: NSObject {
     }
 
     private static func stackedMenuBarTitle(_ title: String, mode: MenuBarDisplayMode) -> NSAttributedString {
+        if mode == .throughput {
+            return throughputMenuBarTitle(title)
+        }
+
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.alignment = .center
         paragraphStyle.minimumLineHeight = 10
@@ -295,6 +305,10 @@ final class StatusBarController: NSObject {
     }
 
     private static func stackedMenuBarWidth(for title: String, mode: MenuBarDisplayMode) -> CGFloat {
+        if mode == .throughput {
+            return throughputMenuBarMetrics(for: title).totalWidth
+        }
+
         let longestLineWidth = title
             .split(separator: "\n")
             .map { line -> CGFloat in
@@ -308,15 +322,96 @@ final class StatusBarController: NSObject {
         return ceil(longestLineWidth + (mode == .throughput ? 10 : 14))
     }
 
+    private static func throughputMenuBarTitle(_ title: String) -> NSAttributedString {
+        let metrics = throughputMenuBarMetrics(for: title)
+        let paragraphStyle = NSMutableParagraphStyle()
+        paragraphStyle.alignment = .left
+        paragraphStyle.minimumLineHeight = 10.5
+        paragraphStyle.maximumLineHeight = 10.5
+        paragraphStyle.tabStops = [
+            NSTextTab(textAlignment: .right, location: metrics.amountRightEdge),
+            NSTextTab(textAlignment: .left, location: metrics.unitLeftEdge)
+        ]
+        paragraphStyle.defaultTabInterval = metrics.unitLeftEdge
+
+        let attributedTitle = NSMutableAttributedString(
+            string: title,
+            attributes: [
+                .font: throughputValueFont,
+                .foregroundColor: NSColor.labelColor,
+                .paragraphStyle: paragraphStyle,
+                .baselineOffset: -2.25
+            ]
+        )
+        let fullRange = NSRange(location: 0, length: attributedTitle.length)
+        attributedTitle.addAttribute(.font, value: throughputValueFont, range: fullRange)
+
+        let arrowCharacters = CharacterSet(charactersIn: "↑↓")
+        let string = title as NSString
+        var searchRange = NSRange(location: 0, length: string.length)
+        while searchRange.length > 0 {
+            let arrowRange = string.rangeOfCharacter(from: arrowCharacters, options: [], range: searchRange)
+            if arrowRange.location == NSNotFound {
+                break
+            }
+            attributedTitle.addAttributes(
+                [
+                    .font: throughputArrowFont,
+                    .baselineOffset: -1.8
+                ],
+                range: arrowRange
+            )
+            let nextLocation = arrowRange.location + arrowRange.length
+            searchRange = NSRange(location: nextLocation, length: string.length - nextLocation)
+        }
+
+        return attributedTitle
+    }
+
+    private static func throughputMenuBarMetrics(for title: String) -> ThroughputMenuBarMetrics {
+        let rows = title.split(separator: "\n").map { row in
+            row.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+        }
+        let amounts = rows.compactMap { $0.indices.contains(1) ? $0[1] : nil }
+        let units = rows.compactMap { $0.indices.contains(2) ? $0[2] : nil }
+        let amountWidth = amounts
+            .map { NSAttributedString(string: $0, attributes: [.font: throughputValueFont]).size().width }
+            .max() ?? 22
+        let unitWidth = units
+            .map { NSAttributedString(string: $0, attributes: [.font: throughputValueFont]).size().width }
+            .max() ?? 25
+
+        let arrowColumnWidth: CGFloat = 11
+        let arrowToAmountGap: CGFloat = 11
+        let amountToUnitGap: CGFloat = 5
+        let horizontalPadding: CGFloat = 9
+        let amountRightEdge = arrowColumnWidth + arrowToAmountGap + amountWidth
+        let unitLeftEdge = amountRightEdge + amountToUnitGap
+
+        return ThroughputMenuBarMetrics(
+            amountRightEdge: amountRightEdge,
+            unitLeftEdge: unitLeftEdge,
+            totalWidth: ceil(unitLeftEdge + unitWidth + horizontalPadding)
+        )
+    }
+
     private static func stackedMenuBarValueFont(for mode: MenuBarDisplayMode) -> NSFont {
         switch mode {
         case .latency, .ping:
             return NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .semibold)
         case .throughput:
-            return NSFont.monospacedSystemFont(ofSize: 10, weight: .semibold)
+            return throughputValueFont
         case .status, .power, .satellite:
             return NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
         }
+    }
+
+    private static var throughputValueFont: NSFont {
+        NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .medium)
+    }
+
+    private static var throughputArrowFont: NSFont {
+        NSFont.systemFont(ofSize: 10.5, weight: .semibold)
     }
 
     private func statusIconName(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String {
