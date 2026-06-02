@@ -2,6 +2,7 @@ import SwiftUI
 
 enum StarbarScreen: String, CaseIterable, Identifiable {
     case home
+    case menuBar
     case statistics
     case pingSuccess
     case latency
@@ -22,6 +23,7 @@ enum StarbarScreen: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .home: "Starbar"
+        case .menuBar: "Menu Bar"
         case .statistics: "Statistics"
         case .pingSuccess: "Ping success"
         case .latency: "Latency"
@@ -42,6 +44,7 @@ enum StarbarScreen: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .home: "star.fill"
+        case .menuBar: "menubar.rectangle"
         case .statistics: "chart.bar"
         case .pingSuccess: "checkmark.circle"
         case .latency: "waveform.path.ecg"
@@ -94,38 +97,60 @@ struct StarbarRootView: View {
                     VStack(spacing: 0) {
                         switch screen {
                         case .home:
-                            HomeDashboardView(snapshot: store.snapshot, navigate: navigate)
+                            MenuBarConfigurablePage(
+                                mode: .status,
+                                snapshot: store.snapshot,
+                                panelHorizontalPadding: 18,
+                                showMenuBarConfiguration: { navigate(.menuBar) }
+                            ) {
+                                HomeDashboardView(snapshot: store.snapshot, navigate: navigate)
+                            }
+                            .padding(.top, 16)
+                        case .menuBar:
+                            MenuBarDisplayScreen(snapshot: store.snapshot)
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 16)
                         case .statistics:
                             StatisticsScreen(snapshot: store.snapshot, navigate: navigate)
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 16)
                         case .pingSuccess:
-                            PingSuccessDetailScreen(snapshot: store.snapshot)
+                            MenuBarConfigurablePage(mode: .ping, snapshot: store.snapshot, showMenuBarConfiguration: { navigate(.menuBar) }) {
+                                PingSuccessDetailScreen(snapshot: store.snapshot)
+                            }
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 16)
                         case .latency:
-                            LatencyDetailScreen(snapshot: store.snapshot)
+                            MenuBarConfigurablePage(mode: .latency, snapshot: store.snapshot, showMenuBarConfiguration: { navigate(.menuBar) }) {
+                                LatencyDetailScreen(snapshot: store.snapshot)
+                            }
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 16)
                         case .powerDraw:
-                            PowerDrawDetailScreen(snapshot: store.snapshot)
+                            MenuBarConfigurablePage(mode: .power, snapshot: store.snapshot, showMenuBarConfiguration: { navigate(.menuBar) }) {
+                                PowerDrawDetailScreen(snapshot: store.snapshot)
+                            }
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 16)
                         case .throughput:
-                            ThroughputDetailScreen(snapshot: store.snapshot, navigate: navigate)
+                            MenuBarConfigurablePage(mode: .throughput, snapshot: store.snapshot, showMenuBarConfiguration: { navigate(.menuBar) }) {
+                                ThroughputDetailScreen(snapshot: store.snapshot, navigate: navigate)
+                            }
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 16)
                         case .events:
-                            EventsScreen(
-                                snapshot: store.snapshot,
-                                scrollToEvent: { eventID in
-                                    withAnimation(.snappy(duration: 0.28)) {
-                                        scrollProxy.scrollTo(eventID, anchor: .center)
+                            MenuBarConfigurablePage(mode: .events, snapshot: store.snapshot, showMenuBarConfiguration: { navigate(.menuBar) }) {
+                                EventsScreen(
+                                    snapshot: store.snapshot,
+                                    scrollToEvent: { eventID in
+                                        withAnimation(.snappy(duration: 0.28)) {
+                                            scrollProxy.scrollTo(eventID, anchor: .center)
+                                        }
                                     }
-                                }
-                            )
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 16)
+                                )
+                            }
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 16)
                         case .network:
                             NetworkScreen(snapshot: store.snapshot)
                                 .padding(.horizontal, 18)
@@ -135,7 +160,9 @@ struct StarbarRootView: View {
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 16)
                         case .hardware:
-                            HardwareModelsScreen(snapshot: store.snapshot)
+                            MenuBarConfigurablePage(mode: .satellite, snapshot: store.snapshot, showMenuBarConfiguration: { navigate(.menuBar) }) {
+                                HardwareModelsScreen(snapshot: store.snapshot)
+                            }
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 16)
                         case .obstructions:
@@ -189,6 +216,23 @@ struct StarbarRootView: View {
             navigationPath.removeLast()
         } else if screen != .home {
             navigationPath = [.home]
+        }
+    }
+}
+
+private struct MenuBarConfigurablePage<Content: View>: View {
+    var mode: MenuBarDisplayMode
+    var snapshot: StarlinkSnapshot
+    var panelHorizontalPadding: CGFloat = 0
+    var showMenuBarConfiguration: () -> Void = {}
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            MenuBarDisplayPanel(mode: mode, snapshot: snapshot, showMenuBarConfiguration: showMenuBarConfiguration)
+                .padding(.horizontal, panelHorizontalPadding)
+
+            content()
         }
     }
 }

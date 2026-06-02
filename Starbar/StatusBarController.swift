@@ -18,6 +18,7 @@ final class StatusBarController: NSObject {
     private var currentStatusModes: [MenuBarDisplayMode] = []
     private var eventMonitor: EventMonitor?
     private var snapshotCancellable: AnyCancellable?
+    private var speedTestCancellable: AnyCancellable?
     private var settingsCancellable: AnyCancellable?
     private var onboardingWindow: NSWindow?
     private var currentPopoverScreen = StarbarScreen.home
@@ -59,6 +60,19 @@ final class StatusBarController: NSObject {
             .sink { [weak self] snapshot in
                 self?.updateStatusItem(for: snapshot)
             }
+
+        speedTestCancellable = Publishers.Merge3(
+            store.$nativeSpeedTest,
+            store.$clientInternetSpeedTest,
+            store.$clientRouterSpeedTest
+        )
+        .receive(on: RunLoop.main)
+        .sink { [weak self] _ in
+            guard let self else {
+                return
+            }
+            self.updateStatusItem(for: self.store.snapshot)
+        }
 
         settingsCancellable = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
             .receive(on: RunLoop.main)
@@ -221,19 +235,42 @@ final class StatusBarController: NSObject {
     }
 
     private func updateStatusItem(for snapshot: StarlinkSnapshot) {
+        let speedTestState = menuBarSpeedTestState
+
         for mode in MenuBarDisplayMode.storedOrder {
             guard let statusItem = statusItems[mode], let button = statusItem.button else {
                 continue
             }
 
-            statusItem.length = Self.configureMenuBarButton(button, snapshot: snapshot, mode: mode)
+            statusItem.length = Self.configureMenuBarButton(
+                button,
+                snapshot: snapshot,
+                mode: mode,
+                speedTestState: speedTestState
+            )
             button.toolTip = "\(mode.title): \(snapshot.primaryIssue)"
             statusItem.isVisible = true
         }
     }
 
+    private var menuBarSpeedTestState: NativeSpeedTestState? {
+        let states = [
+            store.nativeSpeedTest,
+            store.clientInternetSpeedTest,
+            store.clientRouterSpeedTest
+        ]
+
+        return states.first(where: \.isRunning)
+            ?? states.first { $0.phase == .complete }
+    }
+
     @discardableResult
-    static func configureMenuBarButton(_ button: NSButton, snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> CGFloat {
+    static func configureMenuBarButton(
+        _ button: NSButton,
+        snapshot: StarlinkSnapshot,
+        mode: MenuBarDisplayMode,
+        speedTestState: NativeSpeedTestState? = nil
+    ) -> CGFloat {
         button.font = normalMenuBarFont
         button.image = nil
         button.title = ""
@@ -242,23 +279,41 @@ final class StatusBarController: NSObject {
         button.cell?.wraps = false
         button.cell?.usesSingleLineMode = true
 
-        let length = menuBarWidth(for: snapshot, mode: mode)
-        installMenuBarContentView(in: button, snapshot: snapshot, mode: mode)
+        let length = menuBarWidth(for: snapshot, mode: mode, speedTestState: speedTestState)
+        installMenuBarContentView(in: button, snapshot: snapshot, mode: mode, speedTestState: speedTestState)
         return length
     }
 
-    private static func installMenuBarContentView(in button: NSButton, snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) {
+    private static func installMenuBarContentView(
+        in button: NSButton,
+        snapshot: StarlinkSnapshot,
+        mode: MenuBarDisplayMode,
+        speedTestState: NativeSpeedTestState?
+    ) {
         button.subviews
             .compactMap { $0 as? MenuBarButtonContentView }
             .forEach { $0.removeFromSuperview() }
 
-        let contentView = MenuBarButtonContentView(snapshot: snapshot, mode: mode)
+        let contentView = MenuBarButtonContentView(snapshot: snapshot, mode: mode, speedTestState: speedTestState)
         contentView.frame = button.bounds
         contentView.autoresizingMask = [.width, .height]
         button.addSubview(contentView)
     }
 
-    static func menuBarWidth(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> CGFloat {
+    static func menuBarWidth(
+        for snapshot: StarlinkSnapshot,
+        mode: MenuBarDisplayMode,
+        speedTestState: NativeSpeedTestState? = nil
+    ) -> CGFloat {
+        if mode == .events {
+            return eventsMenuBarWidth
+        }
+
+        if mode == .throughput,
+           let title = speedTestMenuBarTitle(for: speedTestState) {
+            return speedTestMenuBarMetrics(for: title).totalWidth
+        }
+
         if let stackedTitle = stackedMenuBarTitle(for: snapshot, mode: mode) {
             return stackedMenuBarWidth(for: stackedTitle, mode: mode)
         }
@@ -274,6 +329,20 @@ final class StatusBarController: NSObject {
         return ceil(iconWidth + iconTextGap + titleWidth + horizontalPadding)
     }
 
+    static func speedTestMenuBarTitle(for state: NativeSpeedTestState?) -> String? {
+        guard let state,
+              state.isRunning || state.phase == .complete else {
+            return nil
+        }
+
+        let result = state.result
+        return [
+            "↑\t\(formatSpeedTestSpeed(result?.uploadMbps))\tMbps",
+            "↓\t\(formatSpeedTestSpeed(result?.downloadMbps))\tMbps",
+            "P\t\(formatSpeedTestLatency(result?.latencyMs))\tms"
+        ].joined(separator: "\n")
+    }
+
     static func stackedMenuBarTitle(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String? {
         switch mode {
         case .latency:
@@ -282,7 +351,9 @@ final class StatusBarController: NSObject {
             return snapshot.stackedPingMenuBarTitle
         case .throughput:
             return snapshot.stackedThroughputMenuBarTitle
-        case .status, .power, .satellite:
+        case .power:
+            return "POWER\n\(snapshot.menuBarTitle(mode: .power))"
+        case .status, .events, .satellite:
             return nil
         }
     }
@@ -395,22 +466,50 @@ final class StatusBarController: NSObject {
     }
 
     static func throughputMenuBarMetrics(for title: String) -> ThroughputMenuBarMetrics {
+        tabularMenuBarMetrics(
+            for: title,
+            valueFont: throughputValueFont,
+            seedAmounts: ["000", "0.0"],
+            seedUnits: ["KB/s", "MB/s"],
+            labelColumnWidth: 8,
+            horizontalPadding: 8
+        )
+    }
+
+    static func speedTestMenuBarMetrics(for title: String) -> ThroughputMenuBarMetrics {
+        tabularMenuBarMetrics(
+            for: title,
+            valueFont: speedTestValueFont,
+            seedAmounts: ["000", "00.0", "--"],
+            seedUnits: ["Mbps", "ms"],
+            labelColumnWidth: 8,
+            horizontalPadding: 7
+        )
+    }
+
+    private static func tabularMenuBarMetrics(
+        for title: String,
+        valueFont: NSFont,
+        seedAmounts: [String],
+        seedUnits: [String],
+        labelColumnWidth: CGFloat,
+        horizontalPadding: CGFloat
+    ) -> ThroughputMenuBarMetrics {
         let rows = title.split(separator: "\n").map { row in
             row.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
         }
-        let amounts = rows.compactMap { $0.indices.contains(1) ? $0[1] : nil }
-        let units = rows.compactMap { $0.indices.contains(2) ? $0[2] : nil }
+        let amounts = rows.compactMap { $0.indices.contains(1) ? $0[1] : nil } + seedAmounts
+        let units = rows.compactMap { $0.indices.contains(2) ? $0[2] : nil } + seedUnits
         let amountWidth = amounts
-            .map { NSAttributedString(string: $0, attributes: [.font: throughputValueFont]).size().width }
+            .map { NSAttributedString(string: $0, attributes: [.font: valueFont]).size().width }
             .max() ?? 22
         let unitWidth = units
-            .map { NSAttributedString(string: $0, attributes: [.font: throughputValueFont]).size().width }
+            .map { NSAttributedString(string: $0, attributes: [.font: valueFont]).size().width }
             .max() ?? 25
 
-        let arrowColumnWidth: CGFloat = 10
-        let arrowToAmountGap: CGFloat = 9
+        let arrowColumnWidth: CGFloat = labelColumnWidth
+        let arrowToAmountGap: CGFloat = 4
         let amountToUnitGap: CGFloat = 4
-        let horizontalPadding: CGFloat = 8
         let amountRightEdge = arrowColumnWidth + arrowToAmountGap + amountWidth
         let unitLeftEdge = amountRightEdge + amountToUnitGap
 
@@ -421,13 +520,38 @@ final class StatusBarController: NSObject {
         )
     }
 
+    private static func formatSpeedTestSpeed(_ value: Double?) -> String {
+        guard let value, value.isFinite else {
+            return "--"
+        }
+
+        if value >= 100 {
+            return String(format: "%3.0f", value)
+        }
+        if value >= 10 {
+            return String(format: "%3.0f", value)
+        }
+        if value >= 1 {
+            return String(format: "%3.1f", value)
+        }
+        return String(format: "%3.2f", max(0, value))
+    }
+
+    private static func formatSpeedTestLatency(_ value: Double?) -> String {
+        guard let value, value.isFinite else {
+            return "--"
+        }
+
+        return String(format: "%3.0f", max(0, value))
+    }
+
     static func stackedMenuBarValueFont(for mode: MenuBarDisplayMode) -> NSFont {
         switch mode {
         case .latency, .ping:
             return NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold)
         case .throughput:
             return throughputValueFont
-        case .status, .power, .satellite:
+        case .status, .events, .power, .satellite:
             return NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold)
         }
     }
@@ -446,6 +570,18 @@ final class StatusBarController: NSObject {
 
     static var throughputArrowFont: NSFont {
         NSFont.systemFont(ofSize: 9, weight: .semibold)
+    }
+
+    static var speedTestValueFont: NSFont {
+        NSFont.monospacedDigitSystemFont(ofSize: 7.4, weight: .semibold)
+    }
+
+    static var speedTestLabelFont: NSFont {
+        NSFont.systemFont(ofSize: 7.4, weight: .semibold)
+    }
+
+    static var eventsMenuBarWidth: CGFloat {
+        82
     }
 
     static func statusIconName(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String {
@@ -479,12 +615,14 @@ extension StatusBarController: NSWindowDelegate {
 private final class MenuBarButtonContentView: NSView {
     private let snapshot: StarlinkSnapshot
     private let mode: MenuBarDisplayMode
+    private let speedTestState: NativeSpeedTestState?
 
     override var isFlipped: Bool { true }
 
-    init(snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) {
+    init(snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode, speedTestState: NativeSpeedTestState?) {
         self.snapshot = snapshot
         self.mode = mode
+        self.speedTestState = speedTestState
         super.init(frame: .zero)
         wantsLayer = false
     }
@@ -500,6 +638,17 @@ private final class MenuBarButtonContentView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
+
+        if mode == .events {
+            drawEventTimeline()
+            return
+        }
+
+        if mode == .throughput,
+           let title = StatusBarController.speedTestMenuBarTitle(for: speedTestState) {
+            drawSpeedTest(title)
+            return
+        }
 
         if mode == .throughput, let title = StatusBarController.stackedMenuBarTitle(for: snapshot, mode: mode) {
             drawThroughput(title)
@@ -564,14 +713,16 @@ private final class MenuBarButtonContentView: NSView {
         let valueSize = NSAttributedString(string: parts[1], attributes: valueAttributes).size()
         let lineGap: CGFloat = -1
         let totalHeight = labelSize.height + valueSize.height + lineGap
+        let blockWidth = max(labelSize.width, valueSize.width)
+        let x = floor((bounds.width - blockWidth) / 2)
         let y = floor((bounds.height - totalHeight) / 2) + 2
 
         parts[0].draw(
-            at: NSPoint(x: floor((bounds.width - labelSize.width) / 2), y: y),
+            at: NSPoint(x: x, y: y),
             withAttributes: labelAttributes
         )
         parts[1].draw(
-            at: NSPoint(x: floor((bounds.width - valueSize.width) / 2), y: y + labelSize.height + lineGap),
+            at: NSPoint(x: x, y: y + labelSize.height + lineGap),
             withAttributes: valueAttributes
         )
     }
@@ -596,7 +747,7 @@ private final class MenuBarButtonContentView: NSView {
         let lineHeight: CGFloat = 10
         let totalHeight: CGFloat = lineHeight * 2
         let originX = floor((bounds.width - metrics.totalWidth) / 2)
-        let originY = floor((bounds.height - totalHeight) / 2) + 2
+        let originY = floor((bounds.height - totalHeight) / 2)
 
         for (index, row) in rows.prefix(2).enumerated() {
             let y = originY + CGFloat(index) * lineHeight
@@ -605,13 +756,124 @@ private final class MenuBarButtonContentView: NSView {
             let unit = row[2]
             let amountSize = NSAttributedString(string: amount, attributes: valueAttributes).size()
 
-            arrow.draw(at: NSPoint(x: originX, y: y), withAttributes: arrowAttributes)
+            let arrowYOffset: CGFloat = arrow == "↑" ? 0.5 : -0.5
+            arrow.draw(at: NSPoint(x: originX, y: y + arrowYOffset), withAttributes: arrowAttributes)
             amount.draw(
                 at: NSPoint(x: originX + metrics.amountRightEdge - amountSize.width, y: y),
                 withAttributes: valueAttributes
             )
             unit.draw(at: NSPoint(x: originX + metrics.unitLeftEdge, y: y), withAttributes: valueAttributes)
         }
+    }
+
+    private func drawSpeedTest(_ title: String) {
+        let rows = title.split(separator: "\n", omittingEmptySubsequences: false).map { row in
+            row.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+        }
+        guard rows.count >= 3, rows.allSatisfy({ $0.count >= 3 }) else {
+            return
+        }
+
+        let metrics = StatusBarController.speedTestMenuBarMetrics(for: title)
+        let labelAttributes: [NSAttributedString.Key: Any] = [
+            .font: StatusBarController.speedTestLabelFont,
+            .foregroundColor: NSColor.labelColor
+        ]
+        let valueAttributes: [NSAttributedString.Key: Any] = [
+            .font: StatusBarController.speedTestValueFont,
+            .foregroundColor: NSColor.labelColor
+        ]
+        let lineHeight: CGFloat = 7.4
+        let totalHeight = lineHeight * CGFloat(rows.count)
+        let originX = floor((bounds.width - metrics.totalWidth) / 2)
+        let originY = floor((bounds.height - totalHeight) / 2) + 1
+
+        for (index, row) in rows.prefix(3).enumerated() {
+            let y = originY + CGFloat(index) * lineHeight
+            let label = row[0]
+            let amount = row[1]
+            let unit = row[2]
+            let amountSize = NSAttributedString(string: amount, attributes: valueAttributes).size()
+
+            label.draw(at: NSPoint(x: originX, y: y - 0.1), withAttributes: labelAttributes)
+            amount.draw(
+                at: NSPoint(x: originX + metrics.amountRightEdge - amountSize.width, y: y),
+                withAttributes: valueAttributes
+            )
+            unit.draw(at: NSPoint(x: originX + metrics.unitLeftEdge, y: y), withAttributes: valueAttributes)
+        }
+    }
+
+    private func drawEventTimeline() {
+        let events = snapshot.history?.events ?? []
+        let countText = snapshot.history == nil ? "--" : "\(events.count)"
+        let countAttributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .semibold),
+            .foregroundColor: eventCountColor(events: events)
+        ]
+        let countSize = NSAttributedString(string: countText, attributes: countAttributes).size()
+        let graphHeight: CGFloat = 14
+        let countX: CGFloat = 5
+        let countY = floor((bounds.height - countSize.height) / 2) + 1
+        let graphX = countX + max(12, ceil(countSize.width)) + 6
+        let graphRect = NSRect(
+            x: graphX,
+            y: floor((bounds.height - graphHeight) / 2) + 1,
+            width: max(28, bounds.width - graphX - 5),
+            height: graphHeight
+        )
+
+        countText.draw(at: NSPoint(x: countX, y: countY), withAttributes: countAttributes)
+        drawEventBaseline(in: graphRect)
+        drawEventBins(events, in: graphRect)
+    }
+
+    private func drawEventBaseline(in rect: NSRect) {
+        let path = NSBezierPath()
+        path.move(to: NSPoint(x: rect.minX, y: rect.midY))
+        path.line(to: NSPoint(x: rect.maxX, y: rect.midY))
+        path.lineWidth = 1
+        path.setLineDash([2, 4], count: 2, phase: 0)
+        NSColor.labelColor.withAlphaComponent(0.18).setStroke()
+        path.stroke()
+    }
+
+    private func drawEventBins(_ events: [StarlinkEvent], in rect: NSRect) {
+        let binCount = max(18, min(34, Int(rect.width / 1.7)))
+        let bins = EventTimelineGeometry.bins(for: events, count: binCount)
+        guard bins.isEmpty == false else {
+            return
+        }
+
+        let spacing: CGFloat = 0.7
+        let barWidth = max((rect.width - CGFloat(max(bins.count - 1, 0)) * spacing) / CGFloat(bins.count), 1)
+        let maximum = max(bins.map(\.value).max() ?? 1, 1)
+        let usableHeight = max(rect.height - 2, 1)
+
+        for (index, bin) in bins.enumerated() {
+            let normalized = sqrt(bin.value / maximum)
+            let height = bin.isActive ? max(3.2, usableHeight * CGFloat(normalized)) : 1.4
+            let x = rect.minX + CGFloat(index) * (barWidth + spacing)
+            let y = rect.midY - height / 2
+            let barRect = NSRect(x: x, y: y, width: barWidth, height: height)
+            let path = NSBezierPath(roundedRect: barRect, xRadius: barWidth / 2, yRadius: barWidth / 2)
+            let color = bin.isActive
+                ? NSColor.systemRed.withAlphaComponent(0.92)
+                : NSColor.labelColor.withAlphaComponent(0.12)
+
+            color.setFill()
+            path.fill()
+        }
+    }
+
+    private func eventCountColor(events: [StarlinkEvent]) -> NSColor {
+        guard snapshot.history != nil else {
+            return NSColor.labelColor.withAlphaComponent(0.45)
+        }
+
+        return events.isEmpty
+            ? NSColor.labelColor.withAlphaComponent(0.62)
+            : NSColor.systemRed.withAlphaComponent(0.95)
     }
 
     private func drawIcon(named name: String, in rect: NSRect) {

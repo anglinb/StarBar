@@ -5,6 +5,7 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
     case latency
     case throughput
     case ping
+    case events
     case power
     case satellite
 
@@ -20,6 +21,7 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
         case .latency: "Latency"
         case .throughput: "Throughput"
         case .ping: "Ping"
+        case .events: "Events & outages"
         case .power: "Power"
         case .satellite: "Satellite"
         }
@@ -31,6 +33,7 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
         case .latency: "Latest Starlink latency in ms"
         case .throughput: "Live down/up traffic"
         case .ping: "Recent ping success"
+        case .events: "Recent outage event count"
         case .power: "Current terminal power draw"
         case .satellite: "Tracked satellite when available"
         }
@@ -42,6 +45,7 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
         case .latency: "waveform.path.ecg"
         case .throughput: "arrow.down.arrow.up"
         case .ping: "checkmark.circle"
+        case .events: "exclamationmark.triangle"
         case .power: "bolt"
         case .satellite: "antenna.radiowaves.left.and.right"
         }
@@ -57,6 +61,8 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
             return .throughput
         case .ping:
             return .pingSuccess
+        case .events:
+            return .events
         case .power:
             return .powerDraw
         case .satellite:

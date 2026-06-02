@@ -103,10 +103,11 @@ private struct ShortcutList: View {
     var snapshot: StarlinkSnapshot
 
     private let screens: [StarbarScreen] = [
+        .menuBar,
         .statistics,
         .network,
-        .subscription,
-        .hardware,
+        // Hardware is hidden from the main dashboard; version details live in Settings > Starlink.
+        // .hardware,
         .obstructions,
         .alignment,
         .speedTest,
@@ -139,6 +140,7 @@ private struct ShortcutList: View {
 
     private func icon(for screen: StarbarScreen) -> String {
         switch screen {
+        case .menuBar: "menubar.rectangle"
         case .statistics: "chart.bar"
         case .network: "wifi"
         case .subscription: "creditcard"
@@ -154,11 +156,11 @@ private struct ShortcutList: View {
 
     private func subtitle(for screen: StarbarScreen) -> String? {
         switch screen {
+        case .menuBar:
+            return MenuBarDisplayMode.storedOrder.map(\.title).joined(separator: ", ")
         case .network:
             let count = snapshot.routerStatus?.clientCount ?? snapshot.routerClients.count
             return count > 0 ? "\(count) device\(count == 1 ? "" : "s")" : nil
-        case .subscription:
-            return "Cloud account required"
         case .hardware:
             return snapshot.productLabel
         case .obstructions:
@@ -307,7 +309,13 @@ struct PingSuccessDetailScreen: View {
                 secondaryLabel: "Router"
             )
 
-            DetailChartCard(title: "Starlink", subtitle: "Ping success", values: history?.pingSuccessSamples ?? [], tint: StarbarTheme.success)
+            DetailChartCard(
+                title: "Starlink",
+                subtitle: "Ping success",
+                values: history?.pingSuccessSamples ?? [],
+                tint: StarbarTheme.success,
+                valueFormatter: { "\(formatNumber($0 * 100, digits: 1))%" }
+            )
 
             SectionBlock(title: "Checks") {
                 SummaryRow(title: "This Mac", value: snapshot.routerStatus == nil ? "--" : "Online", detail: "Local router telemetry is \(snapshot.routerStatus == nil ? "unavailable" : "responding").")
@@ -347,7 +355,13 @@ struct LatencyDetailScreen: View {
                 secondaryLabel: "Latest"
             )
 
-            DetailChartCard(title: "Starlink", subtitle: "Latency", values: samples, tint: StarbarTheme.accent)
+            DetailChartCard(
+                title: "Starlink",
+                subtitle: "Latency",
+                values: samples,
+                tint: StarbarTheme.accent,
+                valueFormatter: { "\(formatNumber($0, digits: 0)) ms" }
+            )
 
             HStack(spacing: 10) {
                 SummaryTile(title: "P95", value: percentile(samples, 0.95).map { "\(formatNumber($0, digits: 0)) ms" } ?? "--")
@@ -356,7 +370,16 @@ struct LatencyDetailScreen: View {
             }
 
             SectionBlock(title: "Latency distribution") {
-                CompactBarChartView(values: latencyDistribution(samples), positiveTint: StarbarTheme.accent, negativeTint: StarbarTheme.accent)
+                CompactBarChartView(
+                    values: latencyDistribution(samples),
+                    positiveTint: StarbarTheme.accent,
+                    negativeTint: StarbarTheme.accent,
+                    scrubTint: StarbarTheme.accent,
+                    showsScrubValue: true,
+                    scrubValueFormatter: { index, count in
+                        formatLatencyDistributionBin(index: index, count: count, samples: samples)
+                    }
+                )
                     .frame(height: 72)
             }
 
@@ -383,7 +406,13 @@ struct PowerDrawDetailScreen: View {
                 secondaryLabel: "Current"
             )
 
-            DetailChartCard(title: "Starlink", subtitle: "Power draw", values: samples, tint: StarbarTheme.warning)
+            DetailChartCard(
+                title: "Starlink",
+                subtitle: "Power draw",
+                values: samples,
+                tint: StarbarTheme.warning,
+                valueFormatter: { "\(formatNumber($0, digits: 0)) W" }
+            )
 
             HStack(spacing: 10) {
                 SummaryTile(title: "Min", value: samples.min().map { "\(formatNumber($0, digits: 0)) W" } ?? "--")
@@ -429,8 +458,20 @@ struct ThroughputDetailScreen: View {
             }
             .buttonStyle(.plain)
 
-            DetailChartCard(title: "Download", subtitle: "Mbps", values: download, tint: StarbarTheme.accent)
-            DetailChartCard(title: "Upload", subtitle: "Mbps", values: upload, tint: StarbarTheme.success)
+            DetailChartCard(
+                title: "Download",
+                subtitle: "Mbps",
+                values: download,
+                tint: StarbarTheme.accent,
+                valueFormatter: { "\(formatNumber($0, digits: 2)) Mbps" }
+            )
+            DetailChartCard(
+                title: "Upload",
+                subtitle: "Mbps",
+                values: upload,
+                tint: StarbarTheme.success,
+                valueFormatter: { "\(formatNumber($0, digits: 2)) Mbps" }
+            )
 
             HStack(spacing: 10) {
                 SummaryTile(title: "Peak down", value: download.max().map { "\(formatNumber($0, digits: 2))" } ?? "--")
@@ -459,6 +500,72 @@ struct EventsScreen: View {
         let events = filteredEvents(from: allEvents)
         let selectedEvent = selectedEventID.flatMap { id in allEvents.first { $0.id == id } }
 
+        LazyVStack(alignment: .leading, spacing: 12, pinnedViews: [.sectionHeaders]) {
+            Section {
+                if let selectedEvent {
+                    EventDetailCard(event: selectedEvent)
+                }
+
+                Text("Recent".uppercased())
+                    .font(StarbarTypography.sectionLabel)
+                    .foregroundStyle(StarbarTheme.secondaryText)
+
+                if events.isEmpty {
+                    EmptyState(text: "No outage events reported in the latest Starlink history window.")
+                } else {
+                    LazyVStack(spacing: 8) {
+                        ForEach(events) { event in
+                            Button {
+                                selectedEventID = event.id
+                            } label: {
+                                EventRow(event: event, isSelected: event.id == selectedEventID)
+                            }
+                            .buttonStyle(.plain)
+                            .id(event.id)
+                        }
+                    }
+                }
+            } header: {
+                EventsPinnedHeader(
+                    allEventCount: allEvents.count,
+                    totalOutageSeconds: snapshot.history?.totalOutageSeconds ?? 0,
+                    longestEventSeconds: snapshot.history?.longestEventSeconds ?? 0,
+                    filterSummary: filterSummary,
+                    events: events,
+                    showShortEvents: $showShortEvents,
+                    enabledSources: $enabledSources
+                ) { event in
+                    selectedEventID = event.id
+                    scrollToEvent(event.id)
+                }
+            }
+        }
+    }
+
+    private func filteredEvents(from events: [StarlinkEvent]) -> [StarlinkEvent] {
+        events.filter { event in
+            (showShortEvents || event.durationSeconds >= 1) && enabledSources.contains(event.sourceGroup)
+        }
+    }
+
+    private var filterSummary: String {
+        let sourceCount = enabledSources.count
+        let sourceText = sourceCount == StarlinkEventSourceGroup.allCases.count ? "all sources" : "\(sourceCount) sources"
+        return "\(showShortEvents ? "including" : "hiding") short events, \(sourceText)"
+    }
+}
+
+private struct EventsPinnedHeader: View {
+    var allEventCount: Int
+    var totalOutageSeconds: Double
+    var longestEventSeconds: Double
+    var filterSummary: String
+    var events: [StarlinkEvent]
+    @Binding var showShortEvents: Bool
+    @Binding var enabledSources: Set<StarlinkEventSourceGroup>
+    var onSelect: (StarlinkEvent) -> Void
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -476,54 +583,19 @@ struct EventsScreen: View {
             }
 
             HStack(spacing: 10) {
-                SummaryTile(title: "Events", value: "\(allEvents.count)")
-                SummaryTile(title: "Downtime", value: "\(formatNumber(snapshot.history?.totalOutageSeconds ?? 0, digits: 0))s")
-                SummaryTile(title: "Longest", value: "\(formatNumber(snapshot.history?.longestEventSeconds ?? 0, digits: 0))s")
+                SummaryTile(title: "Events", value: "\(allEventCount)")
+                SummaryTile(title: "Downtime", value: "\(formatNumber(totalOutageSeconds, digits: 0))s")
+                SummaryTile(title: "Longest", value: "\(formatNumber(longestEventSeconds, digits: 0))s")
             }
 
-            EventTimelineChartView(events: events, tint: StarbarTheme.danger) { event in
-                selectedEventID = event.id
-                scrollToEvent(event.id)
-            }
+            EventTimelineChartView(events: events, tint: StarbarTheme.danger, onSelect: onSelect)
                 .frame(height: 54)
                 .padding(.vertical, 6)
-
-            if let selectedEvent {
-                EventDetailCard(event: selectedEvent)
-            }
-
-            Text("Recent".uppercased())
-                .font(StarbarTypography.sectionLabel)
-                .foregroundStyle(StarbarTheme.secondaryText)
-
-            if events.isEmpty {
-                EmptyState(text: "No outage events reported in the latest Starlink history window.")
-            } else {
-                LazyVStack(spacing: 8) {
-                    ForEach(events) { event in
-                        Button {
-                            selectedEventID = event.id
-                        } label: {
-                            EventRow(event: event, isSelected: event.id == selectedEventID)
-                        }
-                        .buttonStyle(.plain)
-                        .id(event.id)
-                    }
-                }
-            }
         }
-    }
-
-    private func filteredEvents(from events: [StarlinkEvent]) -> [StarlinkEvent] {
-        events.filter { event in
-            (showShortEvents || event.durationSeconds >= 1) && enabledSources.contains(event.sourceGroup)
-        }
-    }
-
-    private var filterSummary: String {
-        let sourceCount = enabledSources.count
-        let sourceText = sourceCount == StarlinkEventSourceGroup.allCases.count ? "all sources" : "\(sourceCount) sources"
-        return "\(showShortEvents ? "including" : "hiding") short events, \(sourceText)"
+        .padding(.bottom, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(StarbarTheme.background)
+        .zIndex(1)
     }
 }
 
@@ -855,6 +927,7 @@ private struct AlignmentCompassView: View {
 
 struct SpeedTestScreen: View {
     @ObservedObject var store: StarbarStore
+    @State private var showsAdvanced = false
 
     private var snapshot: StarlinkSnapshot {
         store.snapshot
@@ -864,112 +937,52 @@ struct SpeedTestScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             NativeSpeedTestCard(
                 state: store.nativeSpeedTest,
+                routerStatus: snapshot.routerSpeedtestStatus,
+                routerLatencyMs: snapshot.routerStatus?.popPingLatencyMs ?? snapshot.routerStatus?.pingLatencyMs,
                 start: store.startNativeSpeedTest,
                 cancel: store.cancelNativeSpeedTest
             )
 
-            MetricCard(
-                title: "Reported Download",
-                value: "\(formatNumber(snapshot.dishStatus?.downlinkMbps ?? snapshot.history?.currentDownloadMbps ?? 0, digits: 2)) Mbps",
-                subtitle: "from Starlink telemetry",
-                systemImage: "arrow.down",
-                tint: StarbarTheme.accent,
-                values: snapshot.history?.downloadSamplesMbps
-            )
-
-            MetricCard(
-                title: "Reported Upload",
-                value: "\(formatNumber(snapshot.dishStatus?.uplinkMbps ?? snapshot.history?.currentUploadMbps ?? 0, digits: 2)) Mbps",
-                subtitle: "from Starlink telemetry",
-                systemImage: "arrow.up",
-                tint: StarbarTheme.success,
-                values: snapshot.history?.uploadSamplesMbps
-            )
-
-            MetricCard(
-                title: "Router Download",
-                value: snapshot.routerClientHistory?.latestRxMbps.map { "\(formatNumber($0, digits: 2)) Mbps" } ?? "--",
-                subtitle: "client history",
-                systemImage: "wifi",
-                tint: StarbarTheme.accent,
-                values: snapshot.routerClientHistory?.rxThroughputMbps
-            )
-
-            MetricCard(
-                title: "Router Upload",
-                value: snapshot.routerClientHistory?.latestTxMbps.map { "\(formatNumber($0, digits: 2)) Mbps" } ?? "--",
-                subtitle: "client history",
-                systemImage: "arrow.up.forward",
-                tint: StarbarTheme.success,
-                values: snapshot.routerClientHistory?.txThroughputMbps
-            )
-
-            SummaryRow(
-                title: "Speed Test Status",
-                value: speedtestStatusValue(snapshot.routerSpeedtestStatus),
-                detail: snapshot.routerSpeedtestStatus?.id.map { "ID \($0)" } ?? "No router status"
-            )
-
-            SummaryRow(
-                title: "Latency Context",
-                value: snapshot.routerStatus?.popPingLatencyMs.map { "\(formatNumber($0, digits: 0)) ms" } ?? "--",
-                detail: "Router POP ping"
-            )
-
-            SummaryRow(
-                title: "Satellite",
-                value: snapshot.dishStatus?.trackedSatellite ?? "--",
-                detail: snapshot.satelliteMenuBarDetail
+            SpeedTestAdvancedSection(
+                isExpanded: $showsAdvanced,
+                snapshot: snapshot,
+                clientInternetState: store.clientInternetSpeedTest,
+                clientRouterState: store.clientRouterSpeedTest,
+                startClientInternet: store.startClientInternetSpeedTest,
+                cancelClientInternet: store.cancelClientInternetSpeedTest,
+                startClientRouter: store.startClientRouterSpeedTest,
+                cancelClientRouter: store.cancelClientRouterSpeedTest
             )
         }
-    }
-
-    private func speedtestStatusValue(_ status: RouterSpeedtestStatus?) -> String {
-        guard let status else {
-            return "--"
-        }
-        if let download = status.downloadMbps, let upload = status.uploadMbps {
-            return "\(formatNumber(download, digits: 1)) / \(formatNumber(upload, digits: 1))"
-        }
-        if let state = status.state, !state.isEmpty {
-            return state.replacingOccurrences(of: "_", with: " ").capitalized
-        }
-        if status.id != nil {
-            return "Idle"
-        }
-        return "--"
     }
 }
 
 private struct NativeSpeedTestCard: View {
     var state: NativeSpeedTestState
+    var routerStatus: RouterSpeedtestStatus?
+    var routerLatencyMs: Double?
     var start: () -> Void
     var cancel: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Starlink speed test")
-                        .font(StarbarTypography.heroTitle)
-                    Text(detail)
-                        .font(StarbarTypography.rowDetail)
-                        .foregroundStyle(StarbarTheme.secondaryText)
+        VStack(alignment: .center, spacing: 16) {
+            ZStack {
+                Text("STARLINK")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(StarbarTheme.secondaryText)
+                    .tracking(1.4)
+                    .frame(maxWidth: .infinity)
+
+                HStack {
+                    Spacer()
+                    SpeedTestPhaseBadge(phase: state.phase)
                 }
-                Spacer()
-                Text(state.phase.title)
-                    .font(StarbarTypography.chip)
-                    .foregroundStyle(state.phase == .failed ? StarbarTheme.danger : StarbarTheme.secondaryText)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
-                    .background(StarbarTheme.elevated)
-                    .clipShape(Capsule())
             }
 
-            HStack(spacing: 10) {
-                SummaryTile(title: "Download", value: formatSpeed(result?.downloadMbps))
-                SummaryTile(title: "Upload", value: formatSpeed(result?.uploadMbps))
-                SummaryTile(title: "Latency", value: formatLatency(result?.latencyMs))
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                SpeedTestReading(title: "DOWNLOAD", value: formatMainSpeed(downloadMbps), unit: "Mbps")
+                SpeedTestReading(title: "UPLOAD", value: formatMainSpeed(uploadMbps), unit: "Mbps")
+                SpeedTestReading(title: "LATENCY", value: formatMainLatency(latencyMs), unit: "ms")
             }
 
             if state.isRunning {
@@ -978,7 +991,14 @@ private struct NativeSpeedTestCard: View {
             }
 
             Button(action: state.isRunning ? cancel : start) {
-                Text(state.isRunning ? "Stop watching" : "Start")
+                HStack(spacing: 8) {
+                    if state.isRunning {
+                        ProgressView()
+                            .scaleEffect(0.58)
+                            .controlSize(.small)
+                    }
+                    Text(buttonTitle)
+                }
                     .font(StarbarTypography.buttonTitle)
                     .foregroundStyle(state.isRunning ? StarbarTheme.primaryText : Color.black)
                     .frame(maxWidth: .infinity)
@@ -987,6 +1007,14 @@ private struct NativeSpeedTestCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
             .buttonStyle(.plain)
+
+            if let footerText {
+                Text(footerText)
+                    .font(StarbarTypography.metricCaption)
+                    .foregroundStyle(footerTint)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
         .padding(14)
         .background(StarbarTheme.surface)
@@ -1001,14 +1029,49 @@ private struct NativeSpeedTestCard: View {
         state.result
     }
 
-    private var detail: String {
+    private var downloadMbps: Double? {
+        result?.downloadMbps ?? routerStatus?.downloadMbps
+    }
+
+    private var uploadMbps: Double? {
+        result?.uploadMbps ?? routerStatus?.uploadMbps
+    }
+
+    private var latencyMs: Double? {
+        if let latency = result?.latencyMs {
+            return latency
+        }
+        if state.isRunning || routerStatus?.running == true {
+            return routerLatencyMs
+        }
+        return nil
+    }
+
+    private var buttonTitle: String {
+        if state.isRunning {
+            return "Stop watching"
+        }
+        if state.phase == .complete {
+            return "Run again"
+        }
+        return "Start"
+    }
+
+    private var footerText: String? {
         if let error = result?.error, state.phase == .failed {
             return error
         }
-        if let completedAt = result?.completedAt {
-            return "Measured against \(result?.serverLabel ?? "public endpoint") at \(completedAt.formatted(date: .omitted, time: .shortened))."
+        if let id = routerStatus?.id, state.phase != .idle || routerStatus?.hasResult == true {
+            return "ID \(id)"
         }
-        return "Starts the Starlink router speed test, then polls local router status for download, upload, and latency."
+        if let completedAt = result?.completedAt {
+            return "Completed \(completedAt.formatted(date: .omitted, time: .shortened))"
+        }
+        return nil
+    }
+
+    private var footerTint: Color {
+        state.phase == .failed ? StarbarTheme.danger : StarbarTheme.muted
     }
 
     private var progress: Double {
@@ -1020,11 +1083,282 @@ private struct NativeSpeedTestCard: View {
         }
     }
 
+    private func formatMainSpeed(_ value: Double?) -> String {
+        guard let value else {
+            return "0"
+        }
+        return formatNumber(value, digits: value >= 10 ? 0 : 1)
+    }
+
+    private func formatMainLatency(_ value: Double?) -> String {
+        guard let value else {
+            return "0"
+        }
+        return formatNumber(value, digits: 0)
+    }
+}
+
+private struct SpeedTestReading: View {
+    var title: String
+    var value: String
+    var unit: String
+
+    var body: some View {
+        VStack(alignment: .center, spacing: 5) {
+            Text(title)
+                .font(StarbarTypography.tinyLabel)
+                .foregroundStyle(StarbarTheme.muted)
+                .lineLimit(1)
+
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value)
+                    .font(.system(size: 33, weight: .bold, design: .default))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.58)
+                Text(unit)
+                    .font(StarbarTypography.metricUnit)
+                    .foregroundStyle(StarbarTheme.secondaryText)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+private struct SpeedTestPhaseBadge: View {
+    var phase: NativeSpeedTestPhase
+
+    var body: some View {
+        Text(phase.title)
+            .font(StarbarTypography.chip)
+            .foregroundStyle(phase == .failed ? StarbarTheme.danger : StarbarTheme.secondaryText)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background(StarbarTheme.elevated)
+            .clipShape(Capsule())
+    }
+}
+
+private struct SpeedTestAdvancedSection: View {
+    @Binding var isExpanded: Bool
+    var snapshot: StarlinkSnapshot
+    var clientInternetState: NativeSpeedTestState
+    var clientRouterState: NativeSpeedTestState
+    var startClientInternet: () -> Void
+    var cancelClientInternet: () -> Void
+    var startClientRouter: () -> Void
+    var cancelClientRouter: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    isExpanded.toggle()
+                }
+            } label: {
+                HStack {
+                    Text("Advanced")
+                        .font(StarbarTypography.rowTitle)
+                    Spacer()
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(StarbarTheme.secondaryText)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 0) {
+                    Divider().overlay(StarbarTheme.divider)
+                    AdvancedSpeedTestRow(
+                        title: "This Mac to internet",
+                        detail: "Download endpoint",
+                        state: clientInternetState,
+                        start: startClientInternet,
+                        cancel: cancelClientInternet
+                    )
+                    Divider().overlay(StarbarTheme.divider)
+                    AdvancedSpeedTestRow(
+                        title: "This Mac to router",
+                        detail: "Local router endpoint",
+                        state: clientRouterState,
+                        start: startClientRouter,
+                        cancel: cancelClientRouter
+                    )
+                    Divider().overlay(StarbarTheme.divider)
+                    AdvancedTelemetryRow(
+                        title: "Starlink telemetry",
+                        detail: "Passive throughput",
+                        value: speedPair(
+                            download: snapshot.dishStatus?.downlinkMbps ?? snapshot.history?.currentDownloadMbps,
+                            upload: snapshot.dishStatus?.uplinkMbps ?? snapshot.history?.currentUploadMbps
+                        ),
+                        systemImage: "antenna.radiowaves.left.and.right"
+                    )
+                    Divider().overlay(StarbarTheme.divider)
+                    AdvancedTelemetryRow(
+                        title: "Router client history",
+                        detail: "Passive local throughput",
+                        value: speedPair(
+                            download: snapshot.routerClientHistory?.latestRxMbps,
+                            upload: snapshot.routerClientHistory?.latestTxMbps
+                        ),
+                        systemImage: "wifi"
+                    )
+                    Divider().overlay(StarbarTheme.divider)
+                    AdvancedTelemetryRow(
+                        title: "Router speedtest",
+                        detail: snapshot.routerSpeedtestStatus?.id.map { "ID \($0)" } ?? "No router status",
+                        value: speedtestStatusValue(snapshot.routerSpeedtestStatus),
+                        systemImage: "speedometer"
+                    )
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .background(StarbarTheme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(StarbarTheme.border, lineWidth: 1)
+        )
+    }
+
+    private func speedtestStatusValue(_ status: RouterSpeedtestStatus?) -> String {
+        guard let status else {
+            return "--"
+        }
+        if let download = status.downloadMbps, let upload = status.uploadMbps {
+            return "\(formatCompactSpeed(download)) / \(formatCompactSpeed(upload))"
+        }
+        if let state = status.state, !state.isEmpty {
+            return state.replacingOccurrences(of: "_", with: " ").capitalized
+        }
+        if status.id != nil {
+            return "Idle"
+        }
+        return "--"
+    }
+
+    private func speedPair(download: Double?, upload: Double?) -> String {
+        guard download != nil || upload != nil else {
+            return "--"
+        }
+        return "\(formatCompactSpeed(download)) / \(formatCompactSpeed(upload))"
+    }
+
+    private func formatCompactSpeed(_ value: Double?) -> String {
+        guard let value else {
+            return "--"
+        }
+        return "\(formatNumber(value, digits: value >= 10 ? 0 : 1)) Mbps"
+    }
+}
+
+private struct AdvancedSpeedTestRow: View {
+    var title: String
+    var detail: String
+    var state: NativeSpeedTestState
+    var start: () -> Void
+    var cancel: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 8) {
+                        Text(title)
+                            .font(StarbarTypography.rowTitle)
+                        if state.isRunning {
+                            HStack(spacing: 5) {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .scaleEffect(0.55)
+                                Text(state.phase.title)
+                                    .font(StarbarTypography.chip)
+                            }
+                            .foregroundStyle(StarbarTheme.primaryText)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(StarbarTheme.elevated)
+                            .clipShape(Capsule())
+                        }
+                    }
+
+                    Text(rowDetail)
+                        .font(StarbarTypography.rowDetail)
+                        .foregroundStyle(rowDetailTint)
+                        .lineLimit(2)
+                }
+
+                HStack(spacing: 8) {
+                    TinyStat(title: "Down", value: formatSpeed(result?.downloadMbps))
+                    TinyStat(title: "Up", value: formatSpeed(result?.uploadMbps))
+                    TinyStat(title: "Ping", value: formatLatency(result?.latencyMs))
+                }
+
+                if state.isRunning {
+                    ProgressView(value: progress)
+                        .progressViewStyle(.linear)
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            Button(action: state.isRunning ? cancel : start) {
+                Image(systemName: state.isRunning ? "stop.fill" : "play.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(state.isRunning ? StarbarTheme.primaryText : Color.black)
+                    .frame(width: 32, height: 32)
+                    .background(state.isRunning ? StarbarTheme.elevated : Color.white)
+                    .clipShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help(state.isRunning ? "Stop watching" : "Start")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+    }
+
+    private var result: NativeSpeedTestResult? {
+        state.result
+    }
+
+    private var rowDetail: String {
+        if let error = result?.error, state.phase == .failed {
+            return error
+        }
+        if state.isRunning {
+            return state.phase.title
+        }
+        if let completedAt = result?.completedAt {
+            return "Last run \(completedAt.formatted(date: .omitted, time: .shortened))"
+        }
+        return detail
+    }
+
+    private var rowDetailTint: Color {
+        state.phase == .failed ? StarbarTheme.danger : StarbarTheme.secondaryText
+    }
+
+    private var progress: Double {
+        switch state.phase {
+        case .starting: 0.18
+        case .running: 0.68
+        case .complete: 1
+        default: 0
+        }
+    }
+
     private func formatSpeed(_ value: Double?) -> String {
         guard let value else {
             return "--"
         }
-        return "\(formatNumber(value, digits: value >= 100 ? 0 : 1)) Mbps"
+        return "\(formatNumber(value, digits: value >= 10 ? 0 : 1)) Mbps"
     }
 
     private func formatLatency(_ value: Double?) -> String {
@@ -1032,6 +1366,40 @@ private struct NativeSpeedTestCard: View {
             return "--"
         }
         return "\(formatNumber(value, digits: 0)) ms"
+    }
+}
+
+private struct AdvancedTelemetryRow: View {
+    var title: String
+    var detail: String
+    var value: String
+    var systemImage: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(StarbarTheme.secondaryText)
+                .frame(width: 22)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(StarbarTypography.rowTitle)
+                Text(detail)
+                    .font(StarbarTypography.rowDetail)
+                    .foregroundStyle(StarbarTheme.secondaryText)
+            }
+
+            Spacer()
+
+            Text(value)
+                .font(StarbarTypography.rowTitle)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.62)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
     }
 }
 
@@ -1160,7 +1528,6 @@ private struct RouterSettingsTab: View {
             SectionBlock(title: "Networks") {
                 SummaryRow(title: snapshot.routerConfig?.ssids.first ?? "Network", value: lockedNetworkValue, detail: snapshot.routerConfig?.ipv4 ?? "No config")
                 SummaryRow(title: "Add network", value: "Locked", detail: "Configure in Starlink app")
-                SummaryRow(title: "Content filtering", value: "--", detail: "Cloud setting unavailable locally")
             }
 
             SectionBlock(title: "Router") {
@@ -1368,6 +1735,7 @@ private struct DetailChartCard: View {
     var subtitle: String
     var values: [Double]
     var tint: Color
+    var valueFormatter: (Double) -> String = { formatNumber($0, digits: 0) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -1381,12 +1749,21 @@ private struct DetailChartCard: View {
                 }
                 Spacer()
             }
-            SparklineView(values: values, tint: .white, lineWidth: 1.3, showsBaseline: true, fillsArea: true)
+            SparklineView(
+                values: values,
+                tint: .white,
+                scrubTint: tint,
+                lineWidth: 1.3,
+                showsBaseline: true,
+                fillsArea: true,
+                showsScrubValue: true,
+                scrubValueFormatter: valueFormatter
+            )
                 .frame(height: 78)
             HStack {
-                Text(values.first.map { formatNumber($0, digits: 0) } ?? "--")
+                Text(values.first.map(valueFormatter) ?? "--")
                 Spacer()
-                Text(values.last.map { formatNumber($0, digits: 0) } ?? "--")
+                Text(values.last.map(valueFormatter) ?? "--")
             }
             .font(StarbarTypography.tinyLabel)
             .foregroundStyle(StarbarTheme.muted)
@@ -1891,6 +2268,24 @@ func latencyDistribution(_ values: [Double], binCount: Int = 18) -> [Double] {
         bins[index] += 1
     }
     return bins
+}
+
+func formatLatencyDistributionBin(index: Int, count: Double, samples: [Double], binCount: Int = 18) -> String {
+    let sampleCount = Int(count.rounded())
+    let sampleLabel = sampleCount == 1 ? "sample" : "samples"
+
+    guard let minimum = samples.min(), let maximum = samples.max(), maximum > minimum, binCount > 1 else {
+        return "\(sampleCount) \(sampleLabel)"
+    }
+
+    let lastIndex = binCount - 1
+    let clampedIndex = min(max(index, 0), lastIndex)
+    let step = (maximum - minimum) / Double(lastIndex)
+    let center = minimum + Double(clampedIndex) * step
+    let lower = clampedIndex == 0 ? minimum : center - step / 2
+    let upper = clampedIndex == lastIndex ? maximum : center + step / 2
+
+    return "\(formatNumber(lower, digits: 0))-\(formatNumber(upper, digits: 0)) ms, \(sampleCount) \(sampleLabel)"
 }
 
 func formatNumber(_ value: Double, digits: Int) -> String {

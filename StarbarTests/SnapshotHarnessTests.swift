@@ -23,6 +23,7 @@ final class SnapshotHarnessTests: XCTestCase {
         try render(name: "events", view: AnyView(rootView(screen: .events)), to: outDir)
         try render(name: "subscription", view: AnyView(rootView(screen: .subscription)), to: outDir)
         try render(name: "alignment", view: AnyView(rootView(screen: .alignment)), to: outDir)
+        try render(name: "speed-test", view: AnyView(rootView(screen: .speedTest)), to: outDir)
         try render(name: "support", view: AnyView(rootView(screen: .support)), to: outDir)
     }
 

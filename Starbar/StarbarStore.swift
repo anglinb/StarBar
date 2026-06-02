@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 @MainActor
@@ -6,25 +7,40 @@ final class StarbarStore: ObservableObject {
     @Published private(set) var isRefreshing = false
     @Published private(set) var lastRefreshError: String?
     @Published private(set) var nativeSpeedTest: NativeSpeedTestState = .idle
+    @Published private(set) var clientInternetSpeedTest: NativeSpeedTestState = .idle
+    @Published private(set) var clientRouterSpeedTest: NativeSpeedTestState = .idle
 
     private let client: StarlinkClient
     private let speedTestRunner: NativeSpeedTestRunning
+    private let clientInternetSpeedTestRunner: NativeSpeedTestRunning
+    private let clientRouterSpeedTestRunner: NativeSpeedTestRunning
     private var pollingTask: Task<Void, Never>?
+    private var throughputPollingTask: Task<Void, Never>?
     private var speedTestTask: Task<Void, Never>?
+    private var clientInternetSpeedTestTask: Task<Void, Never>?
+    private var clientRouterSpeedTestTask: Task<Void, Never>?
+    private var localThroughputSampler = LocalNetworkThroughputSampler()
 
     init(
         client: StarlinkClient = StarlinkAPIClient(),
         speedTestRunner: NativeSpeedTestRunning? = nil,
+        clientInternetSpeedTestRunner: NativeSpeedTestRunning? = nil,
+        clientRouterSpeedTestRunner: NativeSpeedTestRunning? = nil,
         initialSnapshot: StarlinkSnapshot = .sample
     ) {
         self.client = client
         self.speedTestRunner = speedTestRunner ?? StarlinkRouterSpeedTestRunner(client: client)
+        self.clientInternetSpeedTestRunner = clientInternetSpeedTestRunner ?? StarlinkClientInternetSpeedTestRunner(client: client)
+        self.clientRouterSpeedTestRunner = clientRouterSpeedTestRunner ?? StarlinkClientRouterSpeedTestRunner(routerHost: Self.routerHost(from: initialSnapshot))
         self.snapshot = initialSnapshot
     }
 
     deinit {
         pollingTask?.cancel()
+        throughputPollingTask?.cancel()
         speedTestTask?.cancel()
+        clientInternetSpeedTestTask?.cancel()
+        clientRouterSpeedTestTask?.cancel()
     }
 
     func start() {
@@ -37,6 +53,17 @@ final class StarbarStore: ObservableObject {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(15))
                 await self?.refreshNow(includeObstructionMap: false)
+            }
+        }
+
+        guard Self.isRunningUnderXCTest == false else {
+            return
+        }
+
+        throughputPollingTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                self?.refreshLocalThroughput()
             }
         }
     }
@@ -81,75 +108,211 @@ final class StarbarStore: ObservableObject {
         isRefreshing = false
     }
 
-    func startNativeSpeedTest() {
-        guard nativeSpeedTest.isRunning == false else {
+    private func refreshLocalThroughput() {
+        guard let throughput = localThroughputSampler.sample(),
+              throughput.downloadMbps.isFinite,
+              throughput.uploadMbps.isFinite else {
             return
         }
 
-        speedTestTask?.cancel()
-        let runner = speedTestRunner
-        nativeSpeedTest = NativeSpeedTestState(
-            phase: .starting,
-            result: NativeSpeedTestResult(
-                startedAt: Date(),
-                completedAt: nil,
-                latencyMs: nil,
-                downloadMbps: nil,
-                uploadMbps: nil,
-                serverLabel: runner.serverLabel,
-                error: nil
-            )
+        var nextSnapshot = snapshot
+        if var history = nextSnapshot.history {
+            history.currentDownloadMbps = throughput.downloadMbps
+            history.currentUploadMbps = throughput.uploadMbps
+            nextSnapshot.history = history
+        } else if var dishStatus = nextSnapshot.dishStatus {
+            dishStatus.downlinkMbps = throughput.downloadMbps
+            dishStatus.uplinkMbps = throughput.uploadMbps
+            nextSnapshot.dishStatus = dishStatus
+        } else {
+            return
+        }
+
+        snapshot = nextSnapshot
+    }
+
+    func startNativeSpeedTest() {
+        startSpeedTest(.starlink)
+    }
+
+    func cancelNativeSpeedTest() {
+        cancelSpeedTest(.starlink)
+    }
+
+    func startClientInternetSpeedTest() {
+        startSpeedTest(.clientInternet)
+    }
+
+    func cancelClientInternetSpeedTest() {
+        cancelSpeedTest(.clientInternet)
+    }
+
+    func startClientRouterSpeedTest() {
+        startSpeedTest(.clientRouter)
+    }
+
+    func cancelClientRouterSpeedTest() {
+        cancelSpeedTest(.clientRouter)
+    }
+
+    private func startSpeedTest(_ slot: SpeedTestSlot) {
+        guard speedTestState(for: slot).isRunning == false else {
+            return
+        }
+
+        speedTestTask(for: slot)?.cancel()
+        let runner = speedTestRunner(for: slot)
+        let initialResult = NativeSpeedTestResult(
+            startedAt: Date(),
+            completedAt: nil,
+            latencyMs: 0,
+            downloadMbps: 0,
+            uploadMbps: 0,
+            serverLabel: runner.serverLabel,
+            error: nil
+        )
+        setSpeedTestState(
+            NativeSpeedTestState(
+                phase: .starting,
+                result: initialResult
+            ),
+            for: slot
         )
 
-        speedTestTask = Task { [weak self] in
+        setSpeedTestTask(Task { [weak self] in
             do {
-                let result = try await runner.run { phase in
+                let result = try await runner.run { update in
                     await MainActor.run {
                         guard let self else {
                             return
                         }
-                        self.nativeSpeedTest.phase = phase
+                        var state = self.speedTestState(for: slot)
+                        state.phase = update.phase
+                        var result = state.result ?? initialResult
+                        if let latencyMs = update.latencyMs {
+                            result.latencyMs = latencyMs
+                        }
+                        if let downloadMbps = update.downloadMbps {
+                            result.downloadMbps = downloadMbps
+                        }
+                        if let uploadMbps = update.uploadMbps {
+                            result.uploadMbps = uploadMbps
+                        }
+                        state.result = result
+                        self.setSpeedTestState(state, for: slot)
                     }
                 }
 
                 await MainActor.run {
-                    self?.nativeSpeedTest = NativeSpeedTestState(phase: .complete, result: result)
-                    self?.speedTestTask = nil
+                    self?.setSpeedTestState(NativeSpeedTestState(phase: .complete, result: result), for: slot)
+                    self?.setSpeedTestTask(nil, for: slot)
                 }
             } catch is CancellationError {
                 await MainActor.run {
-                    self?.nativeSpeedTest = .idle
-                    self?.speedTestTask = nil
+                    self?.setSpeedTestState(.idle, for: slot)
+                    self?.setSpeedTestTask(nil, for: slot)
                 }
             } catch {
                 await MainActor.run {
                     guard let self else {
                         return
                     }
-                    var result = self.nativeSpeedTest.result ?? NativeSpeedTestResult.empty
+                    var result = self.speedTestState(for: slot).result ?? NativeSpeedTestResult.empty
                     result.completedAt = Date()
                     result.error = error.localizedDescription
-                    self.nativeSpeedTest = NativeSpeedTestState(phase: .failed, result: result)
-                    self.speedTestTask = nil
+                    self.setSpeedTestState(NativeSpeedTestState(phase: .failed, result: result), for: slot)
+                    self.setSpeedTestTask(nil, for: slot)
                 }
             }
+        }, for: slot)
+    }
+
+    private func cancelSpeedTest(_ slot: SpeedTestSlot) {
+        speedTestTask(for: slot)?.cancel()
+        setSpeedTestTask(nil, for: slot)
+        setSpeedTestState(.idle, for: slot)
+    }
+
+    private func speedTestRunner(for slot: SpeedTestSlot) -> NativeSpeedTestRunning {
+        switch slot {
+        case .starlink:
+            speedTestRunner
+        case .clientInternet:
+            clientInternetSpeedTestRunner
+        case .clientRouter:
+            clientRouterSpeedTestRunner
         }
     }
 
-    func cancelNativeSpeedTest() {
-        speedTestTask?.cancel()
-        speedTestTask = nil
-        nativeSpeedTest = .idle
+    private func speedTestState(for slot: SpeedTestSlot) -> NativeSpeedTestState {
+        switch slot {
+        case .starlink:
+            nativeSpeedTest
+        case .clientInternet:
+            clientInternetSpeedTest
+        case .clientRouter:
+            clientRouterSpeedTest
+        }
+    }
+
+    private func setSpeedTestState(_ state: NativeSpeedTestState, for slot: SpeedTestSlot) {
+        switch slot {
+        case .starlink:
+            nativeSpeedTest = state
+        case .clientInternet:
+            clientInternetSpeedTest = state
+        case .clientRouter:
+            clientRouterSpeedTest = state
+        }
+    }
+
+    private func speedTestTask(for slot: SpeedTestSlot) -> Task<Void, Never>? {
+        switch slot {
+        case .starlink:
+            speedTestTask
+        case .clientInternet:
+            clientInternetSpeedTestTask
+        case .clientRouter:
+            clientRouterSpeedTestTask
+        }
+    }
+
+    private func setSpeedTestTask(_ task: Task<Void, Never>?, for slot: SpeedTestSlot) {
+        switch slot {
+        case .starlink:
+            speedTestTask = task
+        case .clientInternet:
+            clientInternetSpeedTestTask = task
+        case .clientRouter:
+            clientRouterSpeedTestTask = task
+        }
+    }
+
+    private static func routerHost(from snapshot: StarlinkSnapshot) -> String {
+        guard let ipv4 = snapshot.routerConfig?.ipv4?.split(separator: "/").first else {
+            return "192.168.1.1"
+        }
+        return String(ipv4)
+    }
+
+    private static var isRunningUnderXCTest: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    private enum SpeedTestSlot: Sendable {
+        case starlink
+        case clientInternet
+        case clientRouter
     }
 }
 
 protocol NativeSpeedTestRunning: Sendable {
     var serverLabel: String { get }
-    func run(progress: @Sendable @escaping (NativeSpeedTestPhase) async -> Void) async throws -> NativeSpeedTestResult
+    func run(progress: @Sendable @escaping (NativeSpeedTestProgress) async -> Void) async throws -> NativeSpeedTestResult
 }
 
 struct StarlinkRouterSpeedTestRunner: NativeSpeedTestRunning {
-    var serverLabel: String { "Starlink router" }
+    var serverLabel: String { "Starlink" }
 
     private let client: StarlinkClient
     private let pollInterval: Duration
@@ -165,11 +328,11 @@ struct StarlinkRouterSpeedTestRunner: NativeSpeedTestRunning {
         self.timeout = timeout
     }
 
-    func run(progress: @Sendable @escaping (NativeSpeedTestPhase) async -> Void) async throws -> NativeSpeedTestResult {
+    func run(progress: @Sendable @escaping (NativeSpeedTestProgress) async -> Void) async throws -> NativeSpeedTestResult {
         let startedAt = Date()
 
         try Task.checkCancellation()
-        await progress(.starting)
+        await progress(NativeSpeedTestProgress(phase: .starting))
         var status: RouterSpeedtestStatus
         if let startedStatus = try await client.startRouterSpeedtest() {
             status = startedStatus
@@ -177,12 +340,25 @@ struct StarlinkRouterSpeedTestRunner: NativeSpeedTestRunning {
             status = try await client.fetchRouterSpeedtestStatus()
         }
 
-        await progress(.running)
+        await progress(
+            NativeSpeedTestProgress(
+                phase: .running,
+                downloadMbps: status.downloadMbps,
+                uploadMbps: status.uploadMbps
+            )
+        )
         let deadline = Date().addingTimeInterval(timeout.timeInterval)
         while status.running && Date() < deadline {
             try Task.checkCancellation()
             try await Task.sleep(for: pollInterval)
             status = try await client.fetchRouterSpeedtestStatus()
+            await progress(
+                NativeSpeedTestProgress(
+                    phase: .running,
+                    downloadMbps: status.downloadMbps,
+                    uploadMbps: status.uploadMbps
+                )
+            )
         }
 
         guard !status.running else {
@@ -194,10 +370,19 @@ struct StarlinkRouterSpeedTestRunner: NativeSpeedTestRunning {
         }
 
         let routerStatus = try? await client.fetchRouterStatus()
+        let latencyMs = routerStatus?.popPingLatencyMs ?? routerStatus?.pingLatencyMs
+        await progress(
+            NativeSpeedTestProgress(
+                phase: .running,
+                latencyMs: latencyMs,
+                downloadMbps: status.downloadMbps,
+                uploadMbps: status.uploadMbps
+            )
+        )
         return NativeSpeedTestResult(
             startedAt: startedAt,
             completedAt: Date(),
-            latencyMs: routerStatus?.popPingLatencyMs ?? routerStatus?.pingLatencyMs,
+            latencyMs: latencyMs,
             downloadMbps: status.downloadMbps,
             uploadMbps: status.uploadMbps,
             serverLabel: serverLabel,
@@ -221,5 +406,95 @@ private extension Duration {
     var timeInterval: TimeInterval {
         let components = self.components
         return TimeInterval(components.seconds) + TimeInterval(components.attoseconds) / 1_000_000_000_000_000_000
+    }
+}
+
+private struct LocalNetworkThroughput: Equatable {
+    var downloadMbps: Double
+    var uploadMbps: Double
+}
+
+private struct LocalNetworkByteCounter {
+    var receivedBytes: UInt64
+    var sentBytes: UInt64
+    var sampledAt: Date
+}
+
+private struct LocalNetworkThroughputSampler {
+    private var previousCounter: LocalNetworkByteCounter?
+
+    mutating func sample(now: Date = Date()) -> LocalNetworkThroughput? {
+        guard let counter = Self.currentCounter(sampledAt: now) else {
+            return nil
+        }
+
+        defer {
+            previousCounter = counter
+        }
+
+        guard let previousCounter else {
+            return nil
+        }
+
+        let elapsed = counter.sampledAt.timeIntervalSince(previousCounter.sampledAt)
+        guard elapsed > 0 else {
+            return nil
+        }
+
+        let receivedDelta = Self.delta(from: previousCounter.receivedBytes, to: counter.receivedBytes)
+        let sentDelta = Self.delta(from: previousCounter.sentBytes, to: counter.sentBytes)
+
+        return LocalNetworkThroughput(
+            downloadMbps: Double(receivedDelta) * 8 / elapsed / 1_000_000,
+            uploadMbps: Double(sentDelta) * 8 / elapsed / 1_000_000
+        )
+    }
+
+    private static func currentCounter(sampledAt: Date) -> LocalNetworkByteCounter? {
+        var interfaces: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&interfaces) == 0, let first = interfaces else {
+            return nil
+        }
+        defer {
+            freeifaddrs(interfaces)
+        }
+
+        var receivedBytes: UInt64 = 0
+        var sentBytes: UInt64 = 0
+
+        for pointer in sequence(first: first, next: { $0.pointee.ifa_next }) {
+            let interface = pointer.pointee
+            guard let address = interface.ifa_addr,
+                  address.pointee.sa_family == UInt8(AF_LINK),
+                  isPrimaryNetworkInterface(interface),
+                  let data = interface.ifa_data?.assumingMemoryBound(to: if_data.self).pointee else {
+                continue
+            }
+
+            receivedBytes += UInt64(data.ifi_ibytes)
+            sentBytes += UInt64(data.ifi_obytes)
+        }
+
+        guard receivedBytes > 0 || sentBytes > 0 else {
+            return nil
+        }
+
+        return LocalNetworkByteCounter(receivedBytes: receivedBytes, sentBytes: sentBytes, sampledAt: sampledAt)
+    }
+
+    private static func isPrimaryNetworkInterface(_ interface: ifaddrs) -> Bool {
+        let flags = interface.ifa_flags
+        guard (flags & UInt32(IFF_UP)) != 0,
+              (flags & UInt32(IFF_RUNNING)) != 0,
+              (flags & UInt32(IFF_LOOPBACK)) == 0,
+              let name = String(validatingCString: interface.ifa_name) else {
+            return false
+        }
+
+        return name.hasPrefix("en")
+    }
+
+    private static func delta(from previous: UInt64, to current: UInt64) -> UInt64 {
+        current >= previous ? current - previous : 0
     }
 }

@@ -12,8 +12,8 @@ final class MenuBarDisplayModeTests: XCTestCase {
     func testThroughputMenuBarModeUsesLiveDownUpRates() {
         let snapshot = StarlinkSnapshot.sample
 
-        XCTAssertEqual(snapshot.menuBarTitle(mode: .throughput), "↓39 KB/s ↑11 KB/s")
-        XCTAssertEqual(snapshot.stackedThroughputMenuBarTitle, "↑\t11\tKB/s\n↓\t39\tKB/s")
+        XCTAssertEqual(snapshot.menuBarTitle(mode: .throughput), "↓ 39 KB/s ↑ 11 KB/s")
+        XCTAssertEqual(snapshot.stackedThroughputMenuBarTitle, "↑\t 11\tKB/s\n↓\t 39\tKB/s")
     }
 
     func testStackedThroughputMenuBarTitleAlignsAmountsAndUnits() {
@@ -24,7 +24,44 @@ final class MenuBarDisplayModeTests: XCTestCase {
         var snapshot = StarlinkSnapshot.sample
         snapshot.history = history
 
-        XCTAssertEqual(snapshot.stackedThroughputMenuBarTitle, "↑\t38\tKB/s\n↓\t1.0\tMB/s")
+        XCTAssertEqual(snapshot.stackedThroughputMenuBarTitle, "↑\t 38\tKB/s\n↓\t1.0\tMB/s")
+    }
+
+    @MainActor
+    func testThroughputMenuBarCanShowActiveSpeedTestValues() {
+        let state = NativeSpeedTestState(
+            phase: .running,
+            result: NativeSpeedTestResult(
+                startedAt: Date(),
+                completedAt: nil,
+                latencyMs: 12,
+                downloadMbps: 123,
+                uploadMbps: 45,
+                serverLabel: "Starlink",
+                error: nil
+            )
+        )
+
+        XCTAssertEqual(
+            StatusBarController.speedTestMenuBarTitle(for: state),
+            "↑\t 45\tMbps\n↓\t123\tMbps\nP\t 12\tms"
+        )
+    }
+
+    @MainActor
+    func testThroughputMenuBarIgnoresIdleSpeedTestState() {
+        XCTAssertNil(StatusBarController.speedTestMenuBarTitle(for: .idle))
+    }
+
+    func testThroughputMenuBarModeDoesNotUseBytesUnit() {
+        var history = HistorySummary.sample
+        history.currentUploadMbps = 0.001
+        history.currentDownloadMbps = 0
+
+        var snapshot = StarlinkSnapshot.sample
+        snapshot.history = history
+
+        XCTAssertEqual(snapshot.stackedThroughputMenuBarTitle, "↑\t  0\tKB/s\n↓\t  0\tKB/s")
     }
 
     func testSatelliteMenuBarModeFallsBackWhenLocalTelemetryHasNoSatellite() {
@@ -42,11 +79,24 @@ final class MenuBarDisplayModeTests: XCTestCase {
         XCTAssertEqual(snapshot.menuBarTitle(mode: .power), "21 W")
     }
 
+    func testEventsMenuBarModeShowsRecentOutageCount() {
+        var snapshot = StarlinkSnapshot.sample
+
+        XCTAssertEqual(snapshot.menuBarTitle(mode: .events), "3 events")
+
+        snapshot.history?.events = [StarlinkEvent.sampleEvents[0]]
+        XCTAssertEqual(snapshot.menuBarTitle(mode: .events), "1 event")
+
+        snapshot.history = nil
+        XCTAssertEqual(snapshot.menuBarTitle(mode: .events), "-- events")
+    }
+
     func testMenuBarModesDeepLinkToMatchingScreens() {
         XCTAssertEqual(MenuBarDisplayMode.status.destinationScreen, .home)
         XCTAssertEqual(MenuBarDisplayMode.latency.destinationScreen, .latency)
         XCTAssertEqual(MenuBarDisplayMode.throughput.destinationScreen, .throughput)
         XCTAssertEqual(MenuBarDisplayMode.ping.destinationScreen, .pingSuccess)
+        XCTAssertEqual(MenuBarDisplayMode.events.destinationScreen, .events)
         XCTAssertEqual(MenuBarDisplayMode.power.destinationScreen, .powerDraw)
         XCTAssertEqual(MenuBarDisplayMode.satellite.destinationScreen, .hardware)
     }

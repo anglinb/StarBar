@@ -78,14 +78,17 @@ private struct ThroughputTile: View {
         guard let mbps else {
             return "--"
         }
-        let kbps = mbps * 125
-        if kbps < 1 {
-            return "\(max(0, Int((kbps * 1000).rounded()))) B/s"
-        }
+        let kbps = max(0, mbps * 125)
         if kbps < 1000 {
-            return "\(Int(kbps.rounded())) KB/s"
+            return "\(String(format: "%3d", Int(kbps.rounded()))) KB/s"
         }
-        return "\(String(format: "%.1f", kbps / 1000)) MB/s"
+
+        let megabytes = kbps / 1000
+        if megabytes < 10 {
+            return "\(String(format: "%3.1f", megabytes)) MB/s"
+        }
+
+        return "\(String(format: "%3.0f", megabytes)) MB/s"
     }
 }
 

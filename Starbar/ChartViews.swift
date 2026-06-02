@@ -3,42 +3,124 @@ import SwiftUI
 struct SparklineView: View {
     var values: [Double]
     var tint: Color = .white
+    var scrubTint: Color?
     var lineWidth: CGFloat = 1.4
     var showsBaseline = false
     var fillsArea = false
+    var showsScrubValue = false
+    var scrubValueFormatter: (Double) -> String = { value in
+        "\(Int(value.rounded()))"
+    }
+
+    @State private var scrubLocation: CGPoint?
 
     var body: some View {
-        ZStack {
-            if showsBaseline {
-                Rectangle()
-                    .fill(StarbarTheme.border.opacity(0.5))
-                    .frame(height: 1)
-            }
-
-            if values.isEmpty {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(StarbarTheme.muted.opacity(0.15))
-                    .frame(height: 2)
-            } else {
-                if fillsArea {
-                    SparklineAreaShape(values: values)
-                        .fill(
-                            LinearGradient(
-                                colors: [tint.opacity(0.22), tint.opacity(0.02)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
+        GeometryReader { proxy in
+            ZStack {
+                if showsBaseline {
+                    Rectangle()
+                        .fill(StarbarTheme.border.opacity(0.5))
+                        .frame(height: 1)
                 }
 
-                SparklineShape(values: values)
-                    .stroke(
-                        tint,
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .square, lineJoin: .miter)
-                    )
+                if values.isEmpty {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(StarbarTheme.muted.opacity(0.15))
+                        .frame(height: 2)
+                } else {
+                    if fillsArea {
+                        SparklineAreaShape(values: values)
+                            .fill(
+                                LinearGradient(
+                                    colors: [tint.opacity(0.22), tint.opacity(0.02)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                    }
+
+                    SparklineShape(values: values)
+                        .stroke(
+                            tint,
+                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .square, lineJoin: .miter)
+                        )
+
+                    if let scrubSample = scrubSample(in: proxy.size) {
+                        SparklineScrubOverlay(
+                            sample: scrubSample,
+                            label: scrubValueFormatter(scrubSample.value),
+                            tint: scrubTint ?? tint,
+                            size: proxy.size
+                        )
+                    }
+                }
             }
+            .contentShape(Rectangle())
+            .modifier(
+                SparklineScrubInteraction(
+                    isEnabled: showsScrubValue && !values.isEmpty,
+                    size: proxy.size,
+                    scrubLocation: $scrubLocation
+                )
+            )
         }
         .accessibilityHidden(true)
+    }
+
+    private func scrubSample(in size: CGSize) -> SparklineScrubSample? {
+        guard showsScrubValue,
+              let scrubLocation,
+              let index = SparklineGeometry.nearestIndex(forX: scrubLocation.x, values: values, width: size.width) else {
+            return nil
+        }
+
+        let points = SparklineGeometry.points(for: values, in: CGRect(origin: .zero, size: size))
+        guard points.indices.contains(index), values.indices.contains(index) else {
+            return nil
+        }
+
+        return SparklineScrubSample(
+            value: values[index],
+            point: points[index]
+        )
+    }
+}
+
+private struct SparklineScrubInteraction: ViewModifier {
+    var isEnabled: Bool
+    var size: CGSize
+    @Binding var scrubLocation: CGPoint?
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content
+                .onContinuousHover { phase in
+                    switch phase {
+                    case .active(let location):
+                        scrubLocation = clamped(location)
+                    case .ended:
+                        scrubLocation = nil
+                    }
+                }
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            scrubLocation = clamped(value.location)
+                        }
+                        .onEnded { value in
+                            scrubLocation = clamped(value.location)
+                        }
+                )
+        } else {
+            content
+        }
+    }
+
+    private func clamped(_ location: CGPoint) -> CGPoint {
+        CGPoint(
+            x: location.x.clamped(to: 0...max(size.width, 0)),
+            y: location.y.clamped(to: 0...max(size.height, 0))
+        )
     }
 }
 
@@ -46,27 +128,83 @@ struct CompactBarChartView: View {
     var values: [Double]
     var positiveTint: Color = StarbarTheme.accent
     var negativeTint: Color = StarbarTheme.warning
+    var scrubTint: Color?
+    var showsScrubValue = false
+    var scrubValueFormatter: (Int, Double) -> String = { _, value in
+        "\(Int(value.rounded()))"
+    }
+
+    @State private var scrubLocation: CGPoint?
 
     var body: some View {
         GeometryReader { proxy in
             let maximum = max(values.map { abs($0) }.max() ?? 1, 0.0001)
             let barWidth = max((proxy.size.width - CGFloat(max(values.count - 1, 0)) * 2) / CGFloat(max(values.count, 1)), 2)
 
-            HStack(alignment: .center, spacing: 2) {
-                ForEach(Array(values.enumerated()), id: \.offset) { _, value in
-                    Capsule()
-                        .fill(value >= 0 ? positiveTint.opacity(0.78) : negativeTint.opacity(0.78))
-                        .frame(
-                            width: barWidth,
-                            height: max(3, proxy.size.height * CGFloat(abs(value) / maximum))
-                        )
+            ZStack {
+                HStack(alignment: .center, spacing: 2) {
+                    ForEach(Array(values.enumerated()), id: \.offset) { _, value in
+                        Capsule()
+                            .fill(value >= 0 ? positiveTint.opacity(0.78) : negativeTint.opacity(0.78))
+                            .frame(
+                                width: barWidth,
+                                height: max(3, proxy.size.height * CGFloat(abs(value) / maximum))
+                            )
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+
+                if let scrubSample = scrubSample(in: proxy.size, barWidth: barWidth, maximum: maximum) {
+                    SparklineScrubOverlay(
+                        sample: SparklineScrubSample(
+                            value: scrubSample.value,
+                            point: scrubSample.point
+                        ),
+                        label: scrubValueFormatter(scrubSample.index, scrubSample.value),
+                        tint: scrubTint ?? positiveTint,
+                        size: proxy.size
+                    )
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .contentShape(Rectangle())
+            .modifier(
+                SparklineScrubInteraction(
+                    isEnabled: showsScrubValue && !values.isEmpty,
+                    size: proxy.size,
+                    scrubLocation: $scrubLocation
+                )
+            )
         }
         .frame(minHeight: 36)
         .accessibilityHidden(true)
     }
+
+    private func scrubSample(in size: CGSize, barWidth: CGFloat, maximum: Double) -> CompactBarScrubSample? {
+        guard showsScrubValue,
+              let scrubLocation,
+              let index = SparklineGeometry.nearestIndex(forX: scrubLocation.x, values: values, width: size.width),
+              values.indices.contains(index) else {
+            return nil
+        }
+
+        let spacing: CGFloat = 2
+        let value = values[index]
+        let height = max(3, size.height * CGFloat(abs(value) / maximum))
+        let x = CGFloat(index) * (barWidth + spacing) + barWidth / 2
+        let y = value >= 0 ? size.height / 2 - height / 2 : size.height / 2 + height / 2
+
+        return CompactBarScrubSample(
+            index: index,
+            value: value,
+            point: CGPoint(x: x, y: y)
+        )
+    }
+}
+
+private struct CompactBarScrubSample {
+    var index: Int
+    var value: Double
+    var point: CGPoint
 }
 
 struct EventTimelineChartView: View {
@@ -168,7 +306,78 @@ private struct SparklineAreaShape: Shape {
     }
 }
 
-private struct EventTimelineBin {
+private struct SparklineScrubSample {
+    var value: Double
+    var point: CGPoint
+}
+
+private struct SparklineScrubOverlay: View {
+    var sample: SparklineScrubSample
+    var label: String
+    var tint: Color
+    var size: CGSize
+
+    var body: some View {
+        let x = sample.point.x.clamped(to: 0...max(size.width, 0))
+        let y = sample.point.y.clamped(to: 0...max(size.height, 0))
+        let labelX = tooltipX(for: x)
+        let labelY = tooltipY(for: y)
+
+        ZStack(alignment: .topLeading) {
+            Path { path in
+                path.move(to: CGPoint(x: x, y: 3))
+                path.addLine(to: CGPoint(x: x, y: size.height - 3))
+            }
+            .stroke(tint.opacity(0.72), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+
+            Circle()
+                .fill(tint)
+                .frame(width: 7, height: 7)
+                .overlay(
+                    Circle()
+                        .stroke(Color.black.opacity(0.45), lineWidth: 1)
+                )
+                .position(x: x, y: y)
+
+            Text(label)
+                .font(StarbarTypography.tinyValue)
+                .monospacedDigit()
+                .foregroundStyle(StarbarTheme.primaryText)
+                .lineLimit(1)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .fill(StarbarTheme.elevated)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .stroke(StarbarTheme.border, lineWidth: 1)
+                )
+                .fixedSize()
+                .position(x: labelX, y: labelY)
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func tooltipX(for x: CGFloat) -> CGFloat {
+        let halfWidth = max(26, CGFloat(label.count) * 3.7 + 8)
+        return x.clamped(to: halfWidth...max(halfWidth, size.width - halfWidth))
+    }
+
+    private func tooltipY(for y: CGFloat) -> CGFloat {
+        let topY: CGFloat = 14
+        let bottomY = max(topY, size.height - 14)
+
+        if y < 28 {
+            return min(bottomY, y + 22)
+        }
+
+        return max(topY, y - 22)
+    }
+}
+
+struct EventTimelineBin {
     var value: Double
     var isActive: Bool
 }
@@ -182,7 +391,7 @@ private struct EventTimelineDomain {
     }
 }
 
-private enum EventTimelineGeometry {
+enum EventTimelineGeometry {
     static func binCount(for width: CGFloat) -> Int {
         min(180, max(72, Int(width / 3)))
     }
@@ -425,6 +634,19 @@ private enum SparklineGeometry {
             let y = rect.maxY - topInset - normalized * usableHeight
             return CGPoint(x: x, y: y)
         }
+    }
+
+    static func nearestIndex(forX x: CGFloat, values: [Double], width: CGFloat) -> Int? {
+        guard !values.isEmpty else {
+            return nil
+        }
+
+        guard values.count > 1, width > 0 else {
+            return 0
+        }
+
+        let ratio = Double((x / width).clamped(to: 0...1))
+        return Int((ratio * Double(values.count - 1)).rounded()).clamped(to: 0...(values.count - 1))
     }
 }
 

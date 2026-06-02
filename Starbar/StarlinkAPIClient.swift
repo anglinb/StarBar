@@ -181,7 +181,14 @@ final class StarlinkAPIClient: StarlinkClient, @unchecked Sendable {
     }
 
     func startRouterSpeedtest() async throws -> RouterSpeedtestStatus? {
-        let json = try await call(target: routerTarget, request: "start_speedtest")
+        let json = try await call(
+            target: routerTarget,
+            request: "start_speedtest",
+            fields: [
+                "durationS": 0,
+                "sendTelemetry": false
+            ]
+        )
         guard json.object("startSpeedtest") != nil else {
             throw StarlinkAPIError.missingResponseKey("startSpeedtest")
         }
@@ -278,7 +285,14 @@ final class StarlinkAPIClient: StarlinkClient, @unchecked Sendable {
     }
 
     private func call(target: String, request: String) async throws -> [String: Any] {
-        let payload = "{\"\(request)\":{}}"
+        try await call(target: target, request: request, fields: [:])
+    }
+
+    private func call(target: String, request: String, fields: [String: Any]) async throws -> [String: Any] {
+        let payloadData = try JSONSerialization.data(withJSONObject: [request: fields], options: [])
+        guard let payload = String(data: payloadData, encoding: .utf8) else {
+            throw StarlinkAPIError.invalidJSON(request: request)
+        }
         let data = try await responseData(target: target, request: request, payload: payload)
 
         do {

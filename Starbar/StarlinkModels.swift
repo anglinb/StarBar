@@ -552,6 +552,25 @@ enum NativeSpeedTestPhase: String, Equatable, Sendable {
     }
 }
 
+struct NativeSpeedTestProgress: Equatable, Sendable {
+    var phase: NativeSpeedTestPhase
+    var latencyMs: Double?
+    var downloadMbps: Double?
+    var uploadMbps: Double?
+
+    init(
+        phase: NativeSpeedTestPhase,
+        latencyMs: Double? = nil,
+        downloadMbps: Double? = nil,
+        uploadMbps: Double? = nil
+    ) {
+        self.phase = phase
+        self.latencyMs = latencyMs
+        self.downloadMbps = downloadMbps
+        self.uploadMbps = uploadMbps
+    }
+}
+
 struct NativeSpeedTestResult: Equatable, Sendable {
     var startedAt: Date
     var completedAt: Date?
@@ -567,7 +586,7 @@ struct NativeSpeedTestResult: Equatable, Sendable {
         latencyMs: nil,
         downloadMbps: nil,
         uploadMbps: nil,
-        serverLabel: "Starlink router",
+        serverLabel: "Starlink",
         error: nil
     )
 }
@@ -682,6 +701,8 @@ struct StarlinkSnapshot: Equatable, Sendable {
             return throughputMenuBarTitle ?? statusTitle
         case .ping:
             return pingMenuBarValue
+        case .events:
+            return eventsMenuBarValue
         case .power:
             if let power = history?.powerSamplesWatts.last {
                 return "\(Int(power.rounded())) W"
@@ -753,6 +774,14 @@ struct StarlinkSnapshot: Equatable, Sendable {
         return "--%"
     }
 
+    private var eventsMenuBarValue: String {
+        guard let events = history?.events else {
+            return "-- events"
+        }
+
+        return "\(events.count) \(events.count == 1 ? "event" : "events")"
+    }
+
     var satelliteMenuBarDetail: String {
         if let trackedSatellite = dishStatus?.trackedSatellite {
             return trackedSatellite
@@ -765,14 +794,17 @@ struct StarlinkSnapshot: Equatable, Sendable {
     }
 
     private func formatMenuBarThroughputValue(_ mbps: Double) -> MenuBarThroughputValue {
-        let kbps = mbps * 125
-        if kbps < 1 {
-            return MenuBarThroughputValue(amount: "\(max(0, Int((kbps * 1000).rounded())))", unit: "B/s")
-        }
+        let kbps = max(0, mbps * 125)
         if kbps < 1000 {
-            return MenuBarThroughputValue(amount: "\(Int(kbps.rounded()))", unit: "KB/s")
+            return MenuBarThroughputValue(amount: String(format: "%3d", Int(kbps.rounded())), unit: "KB/s")
         }
-        return MenuBarThroughputValue(amount: String(format: "%.1f", kbps / 1000), unit: "MB/s")
+
+        let mbps = kbps / 1000
+        if mbps < 10 {
+            return MenuBarThroughputValue(amount: String(format: "%3.1f", mbps), unit: "MB/s")
+        }
+
+        return MenuBarThroughputValue(amount: String(format: "%3.0f", mbps), unit: "MB/s")
     }
 
     var latencyMenuBarTitle: String {
