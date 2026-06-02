@@ -552,26 +552,35 @@ enum NativeSpeedTestPhase: String, Equatable, Sendable {
     }
 }
 
+enum NativeSpeedTestStage: String, Codable, Equatable, Sendable {
+    case download
+    case upload
+    case ping
+}
+
 struct NativeSpeedTestProgress: Equatable, Sendable {
     var phase: NativeSpeedTestPhase
+    var stage: NativeSpeedTestStage?
     var latencyMs: Double?
     var downloadMbps: Double?
     var uploadMbps: Double?
 
     init(
         phase: NativeSpeedTestPhase,
+        stage: NativeSpeedTestStage? = nil,
         latencyMs: Double? = nil,
         downloadMbps: Double? = nil,
         uploadMbps: Double? = nil
     ) {
         self.phase = phase
+        self.stage = stage
         self.latencyMs = latencyMs
         self.downloadMbps = downloadMbps
         self.uploadMbps = uploadMbps
     }
 }
 
-struct NativeSpeedTestResult: Equatable, Sendable {
+struct NativeSpeedTestResult: Codable, Equatable, Sendable {
     var startedAt: Date
     var completedAt: Date?
     var latencyMs: Double?
@@ -593,13 +602,24 @@ struct NativeSpeedTestResult: Equatable, Sendable {
 
 struct NativeSpeedTestState: Equatable, Sendable {
     var phase: NativeSpeedTestPhase
+    var stage: NativeSpeedTestStage? = nil
     var result: NativeSpeedTestResult?
 
     var isRunning: Bool {
         phase == .starting || phase == .running
     }
 
-    static let idle = NativeSpeedTestState(phase: .idle, result: nil)
+    static let idle = NativeSpeedTestState(phase: .idle, stage: nil, result: nil)
+}
+
+struct NativeSpeedTestHistoryEntry: Codable, Identifiable, Equatable, Sendable {
+    var id: UUID
+    var result: NativeSpeedTestResult
+
+    init(id: UUID = UUID(), result: NativeSpeedTestResult) {
+        self.id = id
+        self.result = result
+    }
 }
 
 struct RouterGuestInfo: Equatable, Sendable {

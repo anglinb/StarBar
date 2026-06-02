@@ -255,7 +255,8 @@ private struct MenuBarDisplayConfiguratorContent: View {
     }
 
     private var displayedModes: [MenuBarDisplayMode] {
-        selectedModes + MenuBarDisplayMode.allCases.filter { selectedModes.contains($0) == false }
+        let selectedMenuBarModes = selectedModes.filter { MenuBarDisplayMode.menuBarOptions.contains($0) }
+        return selectedMenuBarModes + MenuBarDisplayMode.menuBarOptions.filter { selectedMenuBarModes.contains($0) == false }
     }
 
     @ViewBuilder

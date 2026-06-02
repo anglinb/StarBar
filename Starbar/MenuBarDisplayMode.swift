@@ -12,6 +12,7 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
     static let storageKey = "menuBarDisplayMode"
     static let orderedStorageKey = "menuBarDisplayModes"
     static let defaultOrder: [MenuBarDisplayMode] = [.latency, .throughput, .ping]
+    static let menuBarOptions: [MenuBarDisplayMode] = [.status, .latency, .throughput, .ping, .events, .power]
 
     var id: String { rawValue }
 
@@ -87,6 +88,7 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
                 let modes = rawValue
                     .split(separator: ",")
                     .compactMap { MenuBarDisplayMode(rawValue: String($0)) }
+                    .filter(\.isMenuBarOption)
                     .uniqued()
                 if modes.isEmpty == false {
                     return modes
@@ -94,18 +96,23 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
             }
 
             if let legacyRawValue = UserDefaults.standard.string(forKey: storageKey),
-               let legacyMode = MenuBarDisplayMode(rawValue: legacyRawValue) {
+               let legacyMode = MenuBarDisplayMode(rawValue: legacyRawValue),
+               legacyMode.isMenuBarOption {
                 return [legacyMode]
             }
 
             return defaultOrder
         }
         set {
-            let modes = newValue.uniqued()
+            let modes = newValue.filter(\.isMenuBarOption).uniqued()
             let savedModes = modes.isEmpty ? defaultOrder : modes
             UserDefaults.standard.set(savedModes.map(\.rawValue).joined(separator: ","), forKey: orderedStorageKey)
             UserDefaults.standard.set(savedModes.first?.rawValue ?? MenuBarDisplayMode.latency.rawValue, forKey: storageKey)
         }
+    }
+
+    private var isMenuBarOption: Bool {
+        Self.menuBarOptions.contains(self)
     }
 }
 

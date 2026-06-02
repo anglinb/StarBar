@@ -58,20 +58,21 @@ struct StarlinkClientInternetSpeedTestRunner: NativeSpeedTestRunning {
         let startedAt = Date()
 
         try Task.checkCancellation()
-        await progress(NativeSpeedTestProgress(phase: .starting))
+        await progress(NativeSpeedTestProgress(phase: .starting, stage: .download))
 
-        await progress(NativeSpeedTestProgress(phase: .running))
+        await progress(NativeSpeedTestProgress(phase: .running, stage: .download))
         let downloadMbps = try await meter.measureDownload(
             target: configuration.clientDownloadTarget,
             duration: configuration.clientDownloadDuration,
             streams: configuration.clientDownloadStreams,
             progress: { downloadMbps in
-                await progress(NativeSpeedTestProgress(phase: .running, downloadMbps: downloadMbps))
+                await progress(NativeSpeedTestProgress(phase: .running, stage: .download, downloadMbps: downloadMbps))
             }
         )
         await progress(
             NativeSpeedTestProgress(
                 phase: .running,
+                stage: .download,
                 downloadMbps: downloadMbps
             )
         )
@@ -81,6 +82,7 @@ struct StarlinkClientInternetSpeedTestRunner: NativeSpeedTestRunning {
         await progress(
             NativeSpeedTestProgress(
                 phase: .running,
+                stage: .ping,
                 latencyMs: latencyMs,
                 downloadMbps: downloadMbps
             )
@@ -124,25 +126,34 @@ struct StarlinkClientRouterSpeedTestRunner: NativeSpeedTestRunning {
         }
 
         try Task.checkCancellation()
-        await progress(NativeSpeedTestProgress(phase: .starting))
-        await progress(NativeSpeedTestProgress(phase: .running))
+        await progress(NativeSpeedTestProgress(phase: .starting, stage: .download))
+        await progress(NativeSpeedTestProgress(phase: .running, stage: .download))
 
         let downloadMbps = try await meter.measureDownload(
             target: endpoint,
             duration: configuration.wifiDownloadDuration,
             streams: configuration.wifiDownloadStreams,
             progress: { downloadMbps in
-                await progress(NativeSpeedTestProgress(phase: .running, downloadMbps: downloadMbps))
+                await progress(NativeSpeedTestProgress(phase: .running, stage: .download, downloadMbps: downloadMbps))
             }
         )
         await progress(
             NativeSpeedTestProgress(
                 phase: .running,
+                stage: .download,
                 downloadMbps: downloadMbps
             )
         )
 
         try Task.checkCancellation()
+        await progress(
+            NativeSpeedTestProgress(
+                phase: .running,
+                stage: .upload,
+                downloadMbps: downloadMbps,
+                uploadMbps: 0
+            )
+        )
         let uploadMbps = try await meter.measureUpload(
             target: endpoint,
             duration: configuration.wifiUploadDuration,
@@ -152,6 +163,7 @@ struct StarlinkClientRouterSpeedTestRunner: NativeSpeedTestRunning {
                 await progress(
                     NativeSpeedTestProgress(
                         phase: .running,
+                        stage: .upload,
                         downloadMbps: downloadMbps,
                         uploadMbps: uploadMbps
                     )
@@ -161,6 +173,7 @@ struct StarlinkClientRouterSpeedTestRunner: NativeSpeedTestRunning {
         await progress(
             NativeSpeedTestProgress(
                 phase: .running,
+                stage: .upload,
                 downloadMbps: downloadMbps,
                 uploadMbps: uploadMbps
             )

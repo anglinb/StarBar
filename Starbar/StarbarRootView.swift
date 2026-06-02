@@ -160,9 +160,7 @@ struct StarbarRootView: View {
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 16)
                         case .hardware:
-                            MenuBarConfigurablePage(mode: .satellite, snapshot: store.snapshot, showMenuBarConfiguration: { navigate(.menuBar) }) {
-                                HardwareModelsScreen(snapshot: store.snapshot)
-                            }
+                            HardwareModelsScreen(snapshot: store.snapshot)
                                 .padding(.horizontal, 18)
                                 .padding(.vertical, 16)
                         case .obstructions:

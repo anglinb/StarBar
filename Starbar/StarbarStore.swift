@@ -3,12 +3,16 @@ import Foundation
 
 @MainActor
 final class StarbarStore: ObservableObject {
+    private static let speedTestHistoryKey = "com.brian.starbar.speedTestHistory.v1"
+    private static let maximumSpeedTestHistoryCount = 30
+
     @Published private(set) var snapshot: StarlinkSnapshot
     @Published private(set) var isRefreshing = false
     @Published private(set) var lastRefreshError: String?
     @Published private(set) var nativeSpeedTest: NativeSpeedTestState = .idle
     @Published private(set) var clientInternetSpeedTest: NativeSpeedTestState = .idle
     @Published private(set) var clientRouterSpeedTest: NativeSpeedTestState = .idle
+    @Published private(set) var speedTestHistory: [NativeSpeedTestHistoryEntry]
 
     private let client: StarlinkClient
     private let speedTestRunner: NativeSpeedTestRunning
@@ -33,6 +37,7 @@ final class StarbarStore: ObservableObject {
         self.clientInternetSpeedTestRunner = clientInternetSpeedTestRunner ?? StarlinkClientInternetSpeedTestRunner(client: client)
         self.clientRouterSpeedTestRunner = clientRouterSpeedTestRunner ?? StarlinkClientRouterSpeedTestRunner(routerHost: Self.routerHost(from: initialSnapshot))
         self.snapshot = initialSnapshot
+        self.speedTestHistory = Self.loadSpeedTestHistory()
     }
 
     deinit {
@@ -155,6 +160,16 @@ final class StarbarStore: ObservableObject {
         cancelSpeedTest(.clientRouter)
     }
 
+    func deleteSpeedTestHistoryEntry(_ entry: NativeSpeedTestHistoryEntry) {
+        speedTestHistory.removeAll { $0.id == entry.id }
+        saveSpeedTestHistory()
+    }
+
+    func clearSpeedTestHistory() {
+        speedTestHistory.removeAll()
+        saveSpeedTestHistory()
+    }
+
     private func startSpeedTest(_ slot: SpeedTestSlot) {
         guard speedTestState(for: slot).isRunning == false else {
             return
@@ -174,6 +189,7 @@ final class StarbarStore: ObservableObject {
         setSpeedTestState(
             NativeSpeedTestState(
                 phase: .starting,
+                stage: .download,
                 result: initialResult
             ),
             for: slot
@@ -188,6 +204,7 @@ final class StarbarStore: ObservableObject {
                         }
                         var state = self.speedTestState(for: slot)
                         state.phase = update.phase
+                        state.stage = update.stage
                         var result = state.result ?? initialResult
                         if let latencyMs = update.latencyMs {
                             result.latencyMs = latencyMs
@@ -204,7 +221,8 @@ final class StarbarStore: ObservableObject {
                 }
 
                 await MainActor.run {
-                    self?.setSpeedTestState(NativeSpeedTestState(phase: .complete, result: result), for: slot)
+                    self?.setSpeedTestState(NativeSpeedTestState(phase: .complete, stage: nil, result: result), for: slot)
+                    self?.recordSpeedTestResult(result)
                     self?.setSpeedTestTask(nil, for: slot)
                 }
             } catch is CancellationError {
@@ -220,7 +238,7 @@ final class StarbarStore: ObservableObject {
                     var result = self.speedTestState(for: slot).result ?? NativeSpeedTestResult.empty
                     result.completedAt = Date()
                     result.error = error.localizedDescription
-                    self.setSpeedTestState(NativeSpeedTestState(phase: .failed, result: result), for: slot)
+                    self.setSpeedTestState(NativeSpeedTestState(phase: .failed, stage: nil, result: result), for: slot)
                     self.setSpeedTestTask(nil, for: slot)
                 }
             }
@@ -231,6 +249,33 @@ final class StarbarStore: ObservableObject {
         speedTestTask(for: slot)?.cancel()
         setSpeedTestTask(nil, for: slot)
         setSpeedTestState(.idle, for: slot)
+    }
+
+    private func recordSpeedTestResult(_ result: NativeSpeedTestResult) {
+        guard result.error == nil else {
+            return
+        }
+
+        speedTestHistory.insert(NativeSpeedTestHistoryEntry(result: result), at: 0)
+        if speedTestHistory.count > Self.maximumSpeedTestHistoryCount {
+            speedTestHistory = Array(speedTestHistory.prefix(Self.maximumSpeedTestHistoryCount))
+        }
+        saveSpeedTestHistory()
+    }
+
+    private static func loadSpeedTestHistory() -> [NativeSpeedTestHistoryEntry] {
+        guard let data = UserDefaults.standard.data(forKey: speedTestHistoryKey),
+              let history = try? JSONDecoder().decode([NativeSpeedTestHistoryEntry].self, from: data) else {
+            return []
+        }
+        return history
+    }
+
+    private func saveSpeedTestHistory() {
+        guard let data = try? JSONEncoder().encode(speedTestHistory) else {
+            return
+        }
+        UserDefaults.standard.set(data, forKey: Self.speedTestHistoryKey)
     }
 
     private func speedTestRunner(for slot: SpeedTestSlot) -> NativeSpeedTestRunning {
@@ -332,7 +377,7 @@ struct StarlinkRouterSpeedTestRunner: NativeSpeedTestRunning {
         let startedAt = Date()
 
         try Task.checkCancellation()
-        await progress(NativeSpeedTestProgress(phase: .starting))
+        await progress(NativeSpeedTestProgress(phase: .starting, stage: .download))
         var status: RouterSpeedtestStatus
         if let startedStatus = try await client.startRouterSpeedtest() {
             status = startedStatus
@@ -343,6 +388,7 @@ struct StarlinkRouterSpeedTestRunner: NativeSpeedTestRunning {
         await progress(
             NativeSpeedTestProgress(
                 phase: .running,
+                stage: stage(for: status),
                 downloadMbps: status.downloadMbps,
                 uploadMbps: status.uploadMbps
             )
@@ -355,6 +401,7 @@ struct StarlinkRouterSpeedTestRunner: NativeSpeedTestRunning {
             await progress(
                 NativeSpeedTestProgress(
                     phase: .running,
+                    stage: stage(for: status),
                     downloadMbps: status.downloadMbps,
                     uploadMbps: status.uploadMbps
                 )
@@ -374,6 +421,7 @@ struct StarlinkRouterSpeedTestRunner: NativeSpeedTestRunning {
         await progress(
             NativeSpeedTestProgress(
                 phase: .running,
+                stage: .ping,
                 latencyMs: latencyMs,
                 downloadMbps: status.downloadMbps,
                 uploadMbps: status.uploadMbps
@@ -388,6 +436,13 @@ struct StarlinkRouterSpeedTestRunner: NativeSpeedTestRunning {
             serverLabel: serverLabel,
             error: nil
         )
+    }
+
+    private func stage(for status: RouterSpeedtestStatus) -> NativeSpeedTestStage {
+        if status.uploadMbps != nil || status.uploadSamplesMbps.isEmpty == false {
+            return .upload
+        }
+        return .download
     }
 }
 

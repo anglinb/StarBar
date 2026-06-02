@@ -44,7 +44,7 @@ final class MenuBarDisplayModeTests: XCTestCase {
 
         XCTAssertEqual(
             StatusBarController.speedTestMenuBarTitle(for: state),
-            "↑\t 45\tMbps\n↓\t123\tMbps\nP\t 12\tms"
+            "↓\t123\tMbps\n↑\t 45\tMbps\nP\t 12\tms"
         )
     }
 
@@ -122,6 +122,34 @@ final class MenuBarDisplayModeTests: XCTestCase {
 
         XCTAssertEqual(MenuBarDisplayMode.storedOrder, [.throughput, .latency, .ping])
         XCTAssertEqual(MenuBarDisplayMode.stored, .throughput)
+    }
+
+    func testStoredOrderExcludesSatelliteMenuBarMode() {
+        let defaults = UserDefaults.standard
+        let previousSingle = defaults.string(forKey: MenuBarDisplayMode.storageKey)
+        let previousOrder = defaults.string(forKey: MenuBarDisplayMode.orderedStorageKey)
+        defer {
+            if let previousSingle {
+                defaults.set(previousSingle, forKey: MenuBarDisplayMode.storageKey)
+            } else {
+                defaults.removeObject(forKey: MenuBarDisplayMode.storageKey)
+            }
+            if let previousOrder {
+                defaults.set(previousOrder, forKey: MenuBarDisplayMode.orderedStorageKey)
+            } else {
+                defaults.removeObject(forKey: MenuBarDisplayMode.orderedStorageKey)
+            }
+        }
+
+        MenuBarDisplayMode.storedOrder = [.satellite, .throughput]
+
+        XCTAssertEqual(MenuBarDisplayMode.storedOrder, [.throughput])
+        XCTAssertEqual(MenuBarDisplayMode.stored, .throughput)
+
+        MenuBarDisplayMode.storedOrder = [.satellite]
+
+        XCTAssertEqual(MenuBarDisplayMode.storedOrder, MenuBarDisplayMode.defaultOrder)
+        XCTAssertEqual(MenuBarDisplayMode.stored, .latency)
     }
 
     func testTrackedSatelliteMapperNormalizesFutureSatelliteField() {

@@ -948,10 +948,13 @@ struct SpeedTestScreen: View {
                 snapshot: snapshot,
                 clientInternetState: store.clientInternetSpeedTest,
                 clientRouterState: store.clientRouterSpeedTest,
+                history: store.speedTestHistory,
                 startClientInternet: store.startClientInternetSpeedTest,
                 cancelClientInternet: store.cancelClientInternetSpeedTest,
                 startClientRouter: store.startClientRouterSpeedTest,
-                cancelClientRouter: store.cancelClientRouterSpeedTest
+                cancelClientRouter: store.cancelClientRouterSpeedTest,
+                deleteHistoryEntry: store.deleteSpeedTestHistoryEntry,
+                clearHistory: store.clearSpeedTestHistory
             )
         }
     }
@@ -980,14 +983,24 @@ private struct NativeSpeedTestCard: View {
             }
 
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                SpeedTestReading(title: "DOWNLOAD", value: formatMainSpeed(downloadMbps), unit: "Mbps")
-                SpeedTestReading(title: "UPLOAD", value: formatMainSpeed(uploadMbps), unit: "Mbps")
-                SpeedTestReading(title: "LATENCY", value: formatMainLatency(latencyMs), unit: "ms")
-            }
-
-            if state.isRunning {
-                ProgressView(value: progress)
-                    .progressViewStyle(.linear)
+                SpeedTestReading(
+                    title: "DOWNLOAD",
+                    value: formatMainSpeed(downloadMbps),
+                    unit: "Mbps",
+                    isActive: state.isRunning && state.stage == .download
+                )
+                SpeedTestReading(
+                    title: "UPLOAD",
+                    value: formatMainSpeed(uploadMbps),
+                    unit: "Mbps",
+                    isActive: state.isRunning && state.stage == .upload
+                )
+                SpeedTestReading(
+                    title: "PING",
+                    value: formatMainLatency(latencyMs),
+                    unit: "ms",
+                    isActive: state.isRunning && state.stage == .ping
+                )
             }
 
             Button(action: state.isRunning ? cancel : start) {
@@ -1074,15 +1087,6 @@ private struct NativeSpeedTestCard: View {
         state.phase == .failed ? StarbarTheme.danger : StarbarTheme.muted
     }
 
-    private var progress: Double {
-        switch state.phase {
-        case .starting: 0.15
-        case .running: 0.65
-        case .complete: 1
-        default: 0
-        }
-    }
-
     private func formatMainSpeed(_ value: Double?) -> String {
         guard let value else {
             return "0"
@@ -1102,6 +1106,7 @@ private struct SpeedTestReading: View {
     var title: String
     var value: String
     var unit: String
+    var isActive = false
 
     var body: some View {
         VStack(alignment: .center, spacing: 5) {
@@ -1121,8 +1126,49 @@ private struct SpeedTestReading: View {
                     .foregroundStyle(StarbarTheme.secondaryText)
                     .lineLimit(1)
             }
+            .modifier(ShimmerModifier(isActive: isActive))
         }
         .frame(maxWidth: .infinity)
+        .padding(.vertical, 5)
+        .background(isActive ? StarbarTheme.elevated.opacity(0.72) : Color.clear)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
+private struct ShimmerModifier: ViewModifier {
+    var isActive: Bool
+    @State private var offset: CGFloat = -90
+
+    func body(content: Content) -> some View {
+        if isActive {
+            content
+                .overlay {
+                    GeometryReader { proxy in
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0),
+                                Color.white.opacity(0.42),
+                                Color.white.opacity(0)
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .rotationEffect(.degrees(18))
+                        .frame(width: 42, height: proxy.size.height * 2.4)
+                        .offset(x: offset, y: -proxy.size.height * 0.7)
+                    }
+                    .allowsHitTesting(false)
+                    .clipped()
+                }
+                .onAppear {
+                    offset = -90
+                    withAnimation(.linear(duration: 1.05).repeatForever(autoreverses: false)) {
+                        offset = 140
+                    }
+                }
+        } else {
+            content
+        }
     }
 }
 
@@ -1145,10 +1191,13 @@ private struct SpeedTestAdvancedSection: View {
     var snapshot: StarlinkSnapshot
     var clientInternetState: NativeSpeedTestState
     var clientRouterState: NativeSpeedTestState
+    var history: [NativeSpeedTestHistoryEntry]
     var startClientInternet: () -> Void
     var cancelClientInternet: () -> Void
     var startClientRouter: () -> Void
     var cancelClientRouter: () -> Void
+    var deleteHistoryEntry: (NativeSpeedTestHistoryEntry) -> Void
+    var clearHistory: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -1215,6 +1264,12 @@ private struct SpeedTestAdvancedSection: View {
                         detail: snapshot.routerSpeedtestStatus?.id.map { "ID \($0)" } ?? "No router status",
                         value: speedtestStatusValue(snapshot.routerSpeedtestStatus),
                         systemImage: "speedometer"
+                    )
+                    Divider().overlay(StarbarTheme.divider)
+                    SpeedTestHistorySection(
+                        history: history,
+                        deleteEntry: deleteHistoryEntry,
+                        clearHistory: clearHistory
                     )
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
@@ -1352,6 +1407,107 @@ private struct AdvancedSpeedTestRow: View {
         case .complete: 1
         default: 0
         }
+    }
+
+    private func formatSpeed(_ value: Double?) -> String {
+        guard let value else {
+            return "--"
+        }
+        return "\(formatNumber(value, digits: value >= 10 ? 0 : 1)) Mbps"
+    }
+
+    private func formatLatency(_ value: Double?) -> String {
+        guard let value else {
+            return "--"
+        }
+        return "\(formatNumber(value, digits: 0)) ms"
+    }
+}
+
+private struct SpeedTestHistorySection: View {
+    var history: [NativeSpeedTestHistoryEntry]
+    var deleteEntry: (NativeSpeedTestHistoryEntry) -> Void
+    var clearHistory: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("History")
+                        .font(StarbarTypography.rowTitle)
+                    Text(history.isEmpty ? "No completed speed tests yet" : "\(history.count) recent runs")
+                        .font(StarbarTypography.rowDetail)
+                        .foregroundStyle(StarbarTheme.secondaryText)
+                }
+
+                Spacer()
+
+                if history.isEmpty == false {
+                    Button(action: clearHistory) {
+                        Image(systemName: "trash")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(StarbarTheme.danger)
+                            .frame(width: 30, height: 30)
+                            .background(StarbarTheme.elevated)
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Clear all")
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+
+            ForEach(history.prefix(8)) { entry in
+                Divider().overlay(StarbarTheme.divider)
+                SpeedTestHistoryRow(entry: entry, delete: { deleteEntry(entry) })
+            }
+        }
+    }
+}
+
+private struct SpeedTestHistoryRow: View {
+    var entry: NativeSpeedTestHistoryEntry
+    var delete: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack(spacing: 7) {
+                    Text(entry.result.serverLabel)
+                        .font(StarbarTypography.rowTitle)
+                    Text(timeText)
+                        .font(StarbarTypography.chip)
+                        .foregroundStyle(StarbarTheme.secondaryText)
+                }
+
+                HStack(spacing: 8) {
+                    TinyStat(title: "Down", value: formatSpeed(entry.result.downloadMbps))
+                    TinyStat(title: "Up", value: formatSpeed(entry.result.uploadMbps))
+                    TinyStat(title: "Ping", value: formatLatency(entry.result.latencyMs))
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            Button(action: delete) {
+                Image(systemName: "trash")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(StarbarTheme.secondaryText)
+                    .frame(width: 30, height: 30)
+                    .background(StarbarTheme.elevated)
+                    .clipShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Delete run")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+    }
+
+    private var timeText: String {
+        let date = entry.result.completedAt ?? entry.result.startedAt
+        return date.formatted(date: .abbreviated, time: .shortened)
     }
 
     private func formatSpeed(_ value: Double?) -> String {

@@ -22,6 +22,10 @@ final class StatusBarController: NSObject {
     private var settingsCancellable: AnyCancellable?
     private var onboardingWindow: NSWindow?
     private var currentPopoverScreen = StarbarScreen.home
+    private var currentPopoverMode: MenuBarDisplayMode?
+    private var speedTestMenuBarMode: MenuBarDisplayMode?
+    private var wasSpeedTestRunning = false
+    private var speedTestMenuBarRevertTask: Task<Void, Never>?
 
     func start() {
         syncStatusItems(with: MenuBarDisplayMode.storedOrder)
@@ -98,7 +102,7 @@ final class StatusBarController: NSObject {
     @objc private func togglePopover(_ sender: AnyObject?) {
         let anchor = sender as? NSView
         let mode = mode(for: anchor)
-        let initialScreen = mode?.destinationScreen ?? .home
+        let initialScreen = destinationScreen(for: mode)
 
         if popover.isShown {
             if initialScreen == currentPopoverScreen {
@@ -111,10 +115,19 @@ final class StatusBarController: NSObject {
         }
     }
 
+    private func destinationScreen(for mode: MenuBarDisplayMode?) -> StarbarScreen {
+        if let mode, mode == speedTestMenuBarMode, menuBarSpeedTestState != nil {
+            return .speedTest
+        }
+
+        return mode?.destinationScreen ?? .home
+    }
+
     private func openPopover(anchor: NSView? = nil, initialScreen: StarbarScreen = .home) {
         guard let button = anchor ?? firstStatusButton else {
             return
         }
+        currentPopoverMode = mode(for: button)
 
         if popover.isShown {
             popover.performClose(nil)
@@ -235,12 +248,30 @@ final class StatusBarController: NSObject {
     }
 
     private func updateStatusItem(for snapshot: StarlinkSnapshot) {
-        let speedTestState = menuBarSpeedTestState
+        let activeSpeedTestState = menuBarSpeedTestState
+        let isSpeedTestRunning = activeSpeedTestState?.isRunning == true
+        let didJustFinishSpeedTest = wasSpeedTestRunning && isSpeedTestRunning == false && activeSpeedTestState != nil
+
+        if isSpeedTestRunning {
+            speedTestMenuBarRevertTask?.cancel()
+            speedTestMenuBarRevertTask = nil
+            if wasSpeedTestRunning == false {
+                speedTestMenuBarMode = currentPopoverMode ?? MenuBarDisplayMode.storedOrder.first ?? .throughput
+            }
+        } else if didJustFinishSpeedTest {
+            scheduleSpeedTestMenuBarRevert()
+        } else if activeSpeedTestState == nil {
+            speedTestMenuBarRevertTask?.cancel()
+            speedTestMenuBarRevertTask = nil
+            speedTestMenuBarMode = nil
+        }
+        wasSpeedTestRunning = isSpeedTestRunning
 
         for mode in MenuBarDisplayMode.storedOrder {
             guard let statusItem = statusItems[mode], let button = statusItem.button else {
                 continue
             }
+            let speedTestState = mode == speedTestMenuBarMode ? activeSpeedTestState : nil
 
             statusItem.length = Self.configureMenuBarButton(
                 button,
@@ -250,6 +281,26 @@ final class StatusBarController: NSObject {
             )
             button.toolTip = "\(mode.title): \(snapshot.primaryIssue)"
             statusItem.isVisible = true
+        }
+    }
+
+    private func scheduleSpeedTestMenuBarRevert() {
+        speedTestMenuBarRevertTask?.cancel()
+        speedTestMenuBarRevertTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .seconds(15))
+            } catch {
+                return
+            }
+
+            await MainActor.run {
+                guard let self else {
+                    return
+                }
+                self.speedTestMenuBarMode = nil
+                self.speedTestMenuBarRevertTask = nil
+                self.updateStatusItem(for: self.store.snapshot)
+            }
         }
     }
 
@@ -305,13 +356,12 @@ final class StatusBarController: NSObject {
         mode: MenuBarDisplayMode,
         speedTestState: NativeSpeedTestState? = nil
     ) -> CGFloat {
-        if mode == .events {
-            return eventsMenuBarWidth
+        if let title = speedTestMenuBarTitle(for: speedTestState) {
+            return speedTestMenuBarMetrics(for: title).totalWidth
         }
 
-        if mode == .throughput,
-           let title = speedTestMenuBarTitle(for: speedTestState) {
-            return speedTestMenuBarMetrics(for: title).totalWidth
+        if mode == .events {
+            return eventsMenuBarWidth
         }
 
         if let stackedTitle = stackedMenuBarTitle(for: snapshot, mode: mode) {
@@ -337,8 +387,8 @@ final class StatusBarController: NSObject {
 
         let result = state.result
         return [
-            "↑\t\(formatSpeedTestSpeed(result?.uploadMbps))\tMbps",
             "↓\t\(formatSpeedTestSpeed(result?.downloadMbps))\tMbps",
+            "↑\t\(formatSpeedTestSpeed(result?.uploadMbps))\tMbps",
             "P\t\(formatSpeedTestLatency(result?.latencyMs))\tms"
         ].joined(separator: "\n")
     }
@@ -644,8 +694,7 @@ private final class MenuBarButtonContentView: NSView {
             return
         }
 
-        if mode == .throughput,
-           let title = StatusBarController.speedTestMenuBarTitle(for: speedTestState) {
+        if let title = StatusBarController.speedTestMenuBarTitle(for: speedTestState) {
             drawSpeedTest(title)
             return
         }
