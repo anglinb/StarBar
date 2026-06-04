@@ -347,6 +347,74 @@ describe("admin dashboard", () => {
     }
   })
 
+  it("proxies feedback submissions to the React admin app", async () => {
+    const d1 = await makeTestD1()
+
+    await d1.db
+      .prepare(
+        [
+          "INSERT INTO feedback_submissions",
+          "(id, name, email, message, license_key, device_id, device_name, device_model, os_version, app_version, app_is_demo_mode, subscription_status, subscription_plan_name, subscription_pricing, created_at, emailed_at)",
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        ].join(" ")
+      )
+      .bind(
+        "feedback-admin-test",
+        "Brian",
+        "feedback@example.com",
+        "Please add more charts.",
+        testLicenseKey,
+        "device-admin-feedback",
+        "Studio Mac",
+        "Mac15,3",
+        "macOS 15.5.0",
+        "1.0.1 (4)",
+        0,
+        "active",
+        "StarBar Annual",
+        "Yearly",
+        "2026-06-03T18:00:00.000Z",
+        "2026-06-03T18:01:00.000Z"
+      )
+      .run()
+
+    try {
+      const response = await worker.fetch(
+        new Request("https://license.starbar.app/admin/feedback", {
+          headers: {
+            authorization: `Basic ${btoa("admin:docs-password")}`,
+          },
+        }) as Parameters<typeof worker.fetch>[0],
+        makeWorkerEnv(d1.db),
+        docsContext
+      )
+
+      expect(response.status).toBe(200)
+      expect(await response.json()).toMatchObject({
+        object: "adminFeedback",
+        feedback: [
+          {
+            id: "feedback-admin-test",
+            name: "Brian",
+            email: "feedback@example.com",
+            message: "Please add more charts.",
+            licenseKey: testLicenseKey,
+            deviceName: "Studio Mac",
+            osVersion: "macOS 15.5.0",
+            appVersion: "1.0.1 (4)",
+            subscription: {
+              status: "active",
+              planName: "StarBar Annual",
+              pricing: "Yearly",
+            },
+          },
+        ],
+      })
+    } finally {
+      await d1.dispose()
+    }
+  })
+
   it("creates standalone license grants from the React admin app", async () => {
     const d1 = await makeTestD1()
     const sentEmails: unknown[] = []
@@ -502,6 +570,87 @@ describe("admin dashboard", () => {
     } finally {
       await d1.dispose()
     }
+  })
+})
+
+describe("feedback", () => {
+  it("stores app feedback and emails StarBar support", async () => {
+    const app = await setup()
+
+    const response = await postJson(app, "/v1/feedback", {
+      Name: "Brian",
+      Email: "feedback@example.com",
+      Message: "The latency chart should be taller.",
+      LicenseKey: testLicenseKey,
+      DeviceID: "feedback-device",
+      DeviceName: "Brian's Mac",
+      DeviceModel: "Mac15,3",
+      OSVersion: "macOS 15.5.0",
+      AppVersion: "1.0.1 (4)",
+      IsDemoMode: false,
+      Subscription: {
+        status: "active",
+        planName: "StarBar Annual",
+        pricing: "Yearly",
+        nextRenewalAt: "2027-06-03T00:00:00.000Z",
+        isLifetime: false,
+        manageAvailable: true,
+      },
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      object: "feedbackSubmission",
+      emailSent: true,
+    })
+    expect(app.sent).toHaveLength(1)
+    expect(app.sent[0]).toMatchObject({
+      to: "brianranglin@gmail.com",
+      replyTo: "feedback@example.com",
+      name: "Brian",
+      email: "feedback@example.com",
+      licenseKey: testLicenseKey,
+      deviceName: "Brian's Mac",
+      subscription: {
+        status: "active",
+        pricing: "Yearly",
+      },
+    })
+
+    const row = await app.db
+      .prepare(
+        [
+          "SELECT name, email, message, license_key, device_id, device_name, os_version, app_version, subscription_status, emailed_at",
+          "FROM feedback_submissions",
+          "WHERE email = ?",
+        ].join(" ")
+      )
+      .bind("feedback@example.com")
+      .first<{
+        name: string
+        email: string
+        message: string
+        license_key: string
+        device_id: string
+        device_name: string
+        os_version: string
+        app_version: string
+        subscription_status: string
+        emailed_at: string | null
+      }>()
+
+    expect(row).toMatchObject({
+      name: "Brian",
+      email: "feedback@example.com",
+      message: "The latency chart should be taller.",
+      license_key: testLicenseKey,
+      device_id: "feedback-device",
+      device_name: "Brian's Mac",
+      os_version: "macOS 15.5.0",
+      app_version: "1.0.1 (4)",
+      subscription_status: "active",
+    })
+    expect(row?.emailed_at).toBeTruthy()
   })
 })
 
@@ -1123,6 +1272,7 @@ describe("LicenseHandler", () => {
             })
           ),
         sendLicenseRecoveryEmail: () => Effect.void,
+        sendFeedbackEmail: () => Effect.void,
       })
     )
     const testApi = await setup({
@@ -1311,6 +1461,7 @@ describe("LicenseHandler", () => {
             })
           ),
         sendLicenseRecoveryEmail: () => Effect.void,
+        sendFeedbackEmail: () => Effect.void,
       })
     )
     const testApi = await setup({ mailerLayer })
@@ -1386,6 +1537,7 @@ describe("LicenseHandler", () => {
             sentEmails.push(email)
           }),
         sendLicenseRecoveryEmail: () => Effect.void,
+        sendFeedbackEmail: () => Effect.void,
       })
     )
     const testApi = await setup({ mailerLayer })

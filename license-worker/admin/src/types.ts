@@ -4,6 +4,10 @@ export type StripeMode = "test" | "live"
 
 export interface AdminLicenseActivation {
   readonly deviceId: string
+  readonly deviceName: string | null
+  readonly deviceModel: string | null
+  readonly osVersion: string | null
+  readonly appVersion: string | null
   readonly activatedAt: string
   readonly lastCheckedAt: string
 }
@@ -39,6 +43,38 @@ export interface AdminLicensesResponse {
   readonly object: "adminLicenses"
   readonly summary: AdminLicenseSummary
   readonly licenses: readonly AdminLicense[]
+}
+
+export interface AdminFeedbackSubscription {
+  readonly status: string
+  readonly planName: string
+  readonly pricing: string
+  readonly nextRenewalAt: string | null
+  readonly isLifetime: boolean
+  readonly manageAvailable: boolean
+}
+
+export interface AdminFeedbackSubmission {
+  readonly id: string
+  readonly name: string
+  readonly email: string
+  readonly message: string
+  readonly licenseKey: string | null
+  readonly deviceId: string | null
+  readonly deviceName: string | null
+  readonly deviceModel: string | null
+  readonly osVersion: string | null
+  readonly appVersion: string | null
+  readonly isDemoMode: boolean
+  readonly subscription: AdminFeedbackSubscription | null
+  readonly createdAt: string
+  readonly emailedAt: string | null
+  readonly emailLastError: string | null
+}
+
+export interface AdminFeedbackResponse {
+  readonly object: "adminFeedback"
+  readonly feedback: readonly AdminFeedbackSubmission[]
 }
 
 export interface AdminGrantLicenseRequest {

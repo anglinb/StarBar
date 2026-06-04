@@ -8,6 +8,7 @@ struct MenuBarDisplayPanel: View {
     var showMenuBarConfiguration: () -> Void = {}
 
     @State private var selectedModes = MenuBarDisplayMode.storedOrder
+    @State private var isPingColorCodingEnabled = StarBarAppSettings.isPingMenuBarColorCodingEnabled
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -36,7 +37,7 @@ struct MenuBarDisplayPanel: View {
                 Text(snapshot.menuBarTitle(mode: mode))
                     .font(StarBarTypography.tinyValue)
                     .monospacedDigit()
-                    .foregroundStyle(StarBarTheme.secondaryText)
+                    .foregroundStyle(previewPillForeground)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .padding(.horizontal, 8)
@@ -105,6 +106,13 @@ struct MenuBarDisplayPanel: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
+
+                if mode == .ping {
+                    Divider()
+                        .overlay(StarBarTheme.divider)
+
+                    PingMenuBarColorCodingToggle(isOn: pingColorCodingBinding)
+                }
             }
 
             if isOnlyVisibleMode {
@@ -123,6 +131,7 @@ struct MenuBarDisplayPanel: View {
             if storedOrder != selectedModes {
                 selectedModes = storedOrder
             }
+            isPingColorCodingEnabled = StarBarAppSettings.isPingMenuBarColorCodingEnabled
         }
     }
 
@@ -157,11 +166,30 @@ struct MenuBarDisplayPanel: View {
         }
     }
 
+    private var previewPillForeground: Color {
+        guard mode == .ping, isPingColorCodingEnabled else {
+            return StarBarTheme.secondaryText
+        }
+
+        return PingMenuBarColorBand
+            .band(forPingSuccessPercent: snapshot.history?.pingSuccessPercent)
+            .previewColor
+    }
+
     private var isSelectedBinding: Binding<Bool> {
         Binding {
             isSelected
         } set: { newValue in
             setSelected(newValue)
+        }
+    }
+
+    private var pingColorCodingBinding: Binding<Bool> {
+        Binding {
+            isPingColorCodingEnabled
+        } set: { newValue in
+            isPingColorCodingEnabled = newValue
+            StarBarAppSettings.isPingMenuBarColorCodingEnabled = newValue
         }
     }
 
@@ -202,14 +230,71 @@ struct MenuBarDisplayPanel: View {
     }
 }
 
+private struct PingMenuBarColorCodingToggle: View {
+    @Binding var isOn: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "paintpalette")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(StarBarTheme.secondaryText)
+                .frame(width: 26, height: 26)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Color-code ping")
+                    .font(StarBarTypography.metricCaption)
+                    .foregroundStyle(StarBarTheme.primaryText)
+
+                HStack(spacing: 5) {
+                    PingColorThresholdPill(label: "96+", color: StarBarTheme.success)
+                    PingColorThresholdPill(label: "90.1-95.9", color: StarBarTheme.warning)
+                    PingColorThresholdPill(label: "90 or lower", color: StarBarTheme.danger)
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            Toggle("", isOn: $isOn)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .fixedSize()
+        }
+        .frame(minHeight: 32)
+    }
+}
+
+private struct PingColorThresholdPill: View {
+    var label: String
+    var color: Color
+
+    var body: some View {
+        Text(label)
+            .font(StarBarTypography.tinyLabel)
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .padding(.horizontal, 6)
+            .frame(minHeight: 18)
+            .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .stroke(color.opacity(0.22), lineWidth: 1)
+            )
+    }
+}
+
 struct MenuBarDisplayScreen: View {
     var snapshot: StarlinkSnapshot
 
     @State private var selectedModes = MenuBarDisplayMode.storedOrder
+    @State private var isPingColorCodingEnabled = StarBarAppSettings.isPingMenuBarColorCodingEnabled
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            MenuBarPreviewStrip(snapshot: snapshot, modes: MenuBarDisplayMode.visualMenuBarOrder(from: selectedModes))
+            MenuBarPreviewStrip(
+                snapshot: snapshot,
+                modes: MenuBarDisplayMode.visualMenuBarOrder(from: selectedModes),
+                usesPingColorCoding: isPingColorCodingEnabled
+            )
             MenuBarDisplayConfiguratorContent(snapshot: snapshot, selectedModes: $selectedModes)
         }
         .onChange(of: selectedModes) { _, newValue in
@@ -220,6 +305,7 @@ struct MenuBarDisplayScreen: View {
             if storedOrder != selectedModes {
                 selectedModes = storedOrder
             }
+            isPingColorCodingEnabled = StarBarAppSettings.isPingMenuBarColorCodingEnabled
         }
     }
 }
@@ -419,9 +505,25 @@ private struct MenuBarDisplayModeFramePreferenceKey: PreferenceKey {
     }
 }
 
+private extension PingMenuBarColorBand {
+    var previewColor: Color {
+        switch self {
+        case .good:
+            return StarBarTheme.success
+        case .warning:
+            return StarBarTheme.warning
+        case .poor:
+            return StarBarTheme.danger
+        case .unavailable:
+            return StarBarTheme.secondaryText
+        }
+    }
+}
+
 private struct MenuBarPreviewStrip: View {
     var snapshot: StarlinkSnapshot
     var modes: [MenuBarDisplayMode]
+    var usesPingColorCoding: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -432,7 +534,11 @@ private struct MenuBarPreviewStrip: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(modes) { mode in
-                        MenuBarPreviewItem(snapshot: snapshot, mode: mode)
+                        MenuBarPreviewItem(
+                            snapshot: snapshot,
+                            mode: mode,
+                            usesPingColorCoding: usesPingColorCoding
+                        )
                     }
                 }
                 .padding(.horizontal, 10)
@@ -451,26 +557,37 @@ private struct MenuBarPreviewStrip: View {
 private struct MenuBarPreviewItem: View {
     var snapshot: StarlinkSnapshot
     var mode: MenuBarDisplayMode
+    var usesPingColorCoding: Bool
 
     var body: some View {
         Group {
             if mode == .events {
                 eventsPreview
-            } else if mode == .throughput, let title = StatusBarController.stackedMenuBarTitle(for: snapshot, mode: mode) {
+            } else if mode == .throughput, let title = MenuBarDisplayPresentation.stackedMenuBarTitle(for: snapshot, mode: mode) {
                 throughputPreview(title)
-            } else if let title = StatusBarController.stackedMenuBarTitle(for: snapshot, mode: mode) {
+            } else if let title = MenuBarDisplayPresentation.stackedMenuBarTitle(for: snapshot, mode: mode) {
                 stackedPreview(title)
             } else {
                 normalPreview
             }
         }
-        .foregroundStyle(Color.white.opacity(0.92))
+        .foregroundStyle(previewForeground)
         .frame(minHeight: 28)
+    }
+
+    private var previewForeground: Color {
+        guard mode == .ping, usesPingColorCoding else {
+            return Color.white.opacity(0.92)
+        }
+
+        return PingMenuBarColorBand
+            .band(forPingSuccessPercent: snapshot.history?.pingSuccessPercent)
+            .previewColor
     }
 
     private var normalPreview: some View {
         HStack(spacing: 6) {
-            Image(systemName: StatusBarController.statusIconName(for: snapshot, mode: mode))
+            Image(systemName: MenuBarDisplayPresentation.statusIconName(for: snapshot, mode: mode))
                 .font(.system(size: 11, weight: .medium))
                 .frame(width: 12, height: 12)
             Text(snapshot.menuBarTitle(mode: mode))
@@ -534,7 +651,7 @@ private struct MenuBarPreviewItem: View {
             MenuBarEventTimelinePreview(events: events)
                 .frame(width: 54, height: 14)
         }
-        .frame(width: StatusBarController.eventsMenuBarWidth, alignment: .center)
+        .frame(width: MenuBarDisplayPresentation.eventsMenuBarWidth, alignment: .center)
     }
 }
 

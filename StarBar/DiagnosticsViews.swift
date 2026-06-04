@@ -4,6 +4,8 @@ import SwiftUI
 struct HomeDashboardView: View {
     var snapshot: StarlinkSnapshot
     var navigate: (StarBarScreen) -> Void
+    var openFeedback: () -> Void
+    var quit: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -12,7 +14,7 @@ struct HomeDashboardView: View {
                     .padding(.horizontal, 18)
             }
 
-            ShortcutList(navigate: navigate, snapshot: snapshot)
+            ShortcutList(navigate: navigate, snapshot: snapshot, openFeedback: openFeedback, quit: quit)
 
             if !snapshot.errors.isEmpty {
                 ErrorSummary(errors: snapshot.errors)
@@ -98,9 +100,202 @@ private struct StatusAlertCard: View {
     }
 }
 
+struct StarBarFeedbackFormView: View {
+    @ObservedObject var licenseController: StarBarLicenseController
+    var close: () -> Void = {}
+
+    @State private var name = ""
+    @State private var email = ""
+    @State private var message = ""
+    @State private var feedbackMessage: String?
+    @State private var feedbackSucceeded = false
+    @State private var isSubmitting = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "bubble.left.and.bubble.right.fill")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(StarBarTheme.accent)
+                    .frame(width: 32, height: 32)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Send Feedback")
+                        .font(StarBarTypography.heroTitle)
+                        .foregroundStyle(StarBarTheme.primaryText)
+                    Text("Tell us what happened, what you expected, or what would make StarBar better.")
+                        .font(StarBarTypography.body)
+                        .foregroundStyle(StarBarTheme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                FeedbackTextField(title: "Name", text: $name, prompt: "Your name")
+                FeedbackTextField(title: "Email", text: $email, prompt: "you@example.com")
+
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("Message")
+                        .font(StarBarFonts.bold(12))
+                        .foregroundStyle(StarBarTheme.secondaryText)
+                    TextEditor(text: $message)
+                        .font(StarBarTypography.body)
+                        .foregroundStyle(StarBarTheme.primaryText)
+                        .scrollContentBackground(.hidden)
+                        .padding(10)
+                        .frame(minHeight: 120)
+                        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .stroke(StarBarTheme.border, lineWidth: 1)
+                        }
+                }
+            }
+
+            FeedbackContextSummary(snapshot: licenseController.snapshot)
+
+            if let feedbackMessage {
+                Text(feedbackMessage)
+                    .font(StarBarTypography.body)
+                    .foregroundStyle(feedbackSucceeded ? StarBarTheme.success : StarBarTheme.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack(spacing: 10) {
+                Button(action: close) {
+                    Text(feedbackSucceeded ? "Done" : "Cancel")
+                        .font(StarBarTypography.buttonTitle)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 11)
+                        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    submit()
+                } label: {
+                    HStack(spacing: 8) {
+                        if isSubmitting {
+                            ProgressView()
+                                .controlSize(.small)
+                                .scaleEffect(0.72)
+                        } else {
+                            Image(systemName: "paperplane.fill")
+                                .font(.system(size: 13, weight: .semibold))
+                        }
+                        Text(isSubmitting ? "Sending" : "Submit")
+                            .font(StarBarTypography.buttonTitle)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(StarBarTheme.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .foregroundStyle(Color.black)
+                }
+                .buttonStyle(.plain)
+                .disabled(isSubmitting)
+            }
+        }
+        .padding(22)
+        .frame(width: 430)
+        .background(StarBarTheme.background)
+        .foregroundStyle(StarBarTheme.primaryText)
+        .preferredColorScheme(.dark)
+    }
+
+    private func submit() {
+        guard isSubmitting == false else {
+            return
+        }
+
+        isSubmitting = true
+        feedbackMessage = nil
+        feedbackSucceeded = false
+
+        Task {
+            let result = await licenseController.submitFeedback(
+                name: name,
+                email: email,
+                message: message
+            )
+
+            await MainActor.run {
+                isSubmitting = false
+                feedbackSucceeded = result.isSuccess
+                feedbackMessage = result.message
+                if result.isSuccess {
+                    message = ""
+                }
+            }
+        }
+    }
+}
+
+private struct FeedbackTextField: View {
+    var title: String
+    @Binding var text: String
+    var prompt: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title)
+                .font(StarBarFonts.bold(12))
+                .foregroundStyle(StarBarTheme.secondaryText)
+            TextField(prompt, text: $text)
+                .textFieldStyle(.plain)
+                .font(StarBarTypography.body)
+                .foregroundStyle(StarBarTheme.primaryText)
+                .padding(.horizontal, 12)
+                .frame(height: 42)
+                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(StarBarTheme.border, lineWidth: 1)
+                }
+        }
+    }
+}
+
+private struct FeedbackContextSummary: View {
+    var snapshot: StarBarLicenseSnapshot
+
+    var body: some View {
+        HStack(spacing: 8) {
+            FeedbackContextPill(title: "Mode", value: StarBarAppSettings.isDemoModeEnabled ? "Demo" : "Live")
+            FeedbackContextPill(title: "License", value: snapshot.licenseKey ?? "None")
+            if let subscription = snapshot.subscription {
+                FeedbackContextPill(title: "Subscription", value: subscription.status)
+            }
+        }
+    }
+}
+
+private struct FeedbackContextPill: View {
+    var title: String
+    var value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title)
+                .font(StarBarFonts.bold(9))
+                .foregroundStyle(StarBarTheme.secondaryText)
+            Text(value)
+                .font(StarBarFonts.bold(11))
+                .foregroundStyle(StarBarTheme.primaryText)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .frame(height: 42)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
 private struct ShortcutList: View {
     var navigate: (StarBarScreen) -> Void
     var snapshot: StarlinkSnapshot
+    var openFeedback: () -> Void
+    var quit: () -> Void
 
     private let screens: [StarBarScreen] = [
         .menuBar,
@@ -135,6 +330,34 @@ private struct ShortcutList: View {
                         .padding(.leading, 60)
                 }
             }
+
+            Divider()
+                .overlay(StarBarTheme.divider)
+                .padding(.leading, 60)
+
+            Button(action: openFeedback) {
+                ShortcutRow(
+                    title: "Feedback",
+                    subtitle: "Send a message to StarBar support",
+                    icon: "bubble.left.and.bubble.right",
+                    showsChevron: false
+                )
+            }
+            .buttonStyle(.plain)
+
+            Divider()
+                .overlay(StarBarTheme.divider)
+                .padding(.leading, 60)
+
+            Button(action: quit) {
+                ShortcutRow(
+                    title: "Quit StarBar",
+                    subtitle: "Close the menu bar app",
+                    icon: "power",
+                    showsChevron: false
+                )
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -182,6 +405,7 @@ private struct ShortcutRow: View {
     var title: String
     var subtitle: String?
     var icon: String
+    var showsChevron = true
 
     var body: some View {
         HStack(spacing: 16) {
@@ -203,9 +427,11 @@ private struct ShortcutRow: View {
 
             Spacer(minLength: 0)
 
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(StarBarTheme.muted)
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(StarBarTheme.muted)
+            }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
@@ -1841,7 +2067,7 @@ private struct SubscriptionSettingsPanel: View {
                     }
                     .buttonStyle(SubscriptionActionButtonStyle(isProminent: canManage(snapshot) == false))
                     .disabled(isOpeningManage)
-                    .pointingHandCursor()
+                    .starBarPointingHandCursor()
                 }
 
                 HStack(spacing: 0) {
@@ -1908,12 +2134,20 @@ private struct SubscriptionSettingsPanel: View {
             return "Opening..."
         }
 
+        if StarBarAppSettings.isRealAccessUnlockedForTesting {
+            return "License"
+        }
+
         return canManage(snapshot) ? "Manage" : "Unlock"
     }
 
     private func statusText(for snapshot: StarBarLicenseSnapshot) -> String {
         if snapshot.isChecking {
             return "Checking subscription"
+        }
+
+        if StarBarAppSettings.isRealAccessUnlockedForTesting {
+            return "Debug Unlocked"
         }
 
         if let subscription = snapshot.subscription {
@@ -1945,6 +2179,10 @@ private struct SubscriptionSettingsPanel: View {
     }
 
     private func detailText(for snapshot: StarBarLicenseSnapshot) -> String {
+        if StarBarAppSettings.isRealAccessUnlockedForTesting {
+            return "Live telemetry is unlocked for this debug build."
+        }
+
         if let subscription = snapshot.subscription {
             if subscription.status == "scheduledCancellation" {
                 return "Access until \(accessDateText(for: subscription) ?? "the end of your billing period")."
@@ -1965,6 +2203,10 @@ private struct SubscriptionSettingsPanel: View {
     }
 
     private func pricingText(for snapshot: StarBarLicenseSnapshot) -> String {
+        if StarBarAppSettings.isRealAccessUnlockedForTesting {
+            return "Debug"
+        }
+
         if let subscription = snapshot.subscription {
             if subscription.pricing.localizedCaseInsensitiveContains("/year") ||
                 subscription.pricing.localizedCaseInsensitiveContains("per year") {
@@ -1987,6 +2229,10 @@ private struct SubscriptionSettingsPanel: View {
     }
 
     private func renewalTitle(for snapshot: StarBarLicenseSnapshot) -> String {
+        if StarBarAppSettings.isRealAccessUnlockedForTesting {
+            return "Access"
+        }
+
         guard let subscription = snapshot.subscription else {
             return "Renewal"
         }
@@ -2003,6 +2249,10 @@ private struct SubscriptionSettingsPanel: View {
     }
 
     private func renewalText(for snapshot: StarBarLicenseSnapshot) -> String {
+        if StarBarAppSettings.isRealAccessUnlockedForTesting {
+            return "Enabled"
+        }
+
         guard let subscription = snapshot.subscription else {
             return snapshot.isActive ? "Not available" : "--"
         }
@@ -2025,6 +2275,10 @@ private struct SubscriptionSettingsPanel: View {
     private func statusIcon(for snapshot: StarBarLicenseSnapshot) -> String {
         if snapshot.isChecking {
             return "arrow.clockwise"
+        }
+
+        if StarBarAppSettings.isRealAccessUnlockedForTesting {
+            return "checkmark"
         }
 
         if let subscription = snapshot.subscription {
@@ -2050,6 +2304,10 @@ private struct SubscriptionSettingsPanel: View {
     private func statusTint(for snapshot: StarBarLicenseSnapshot) -> Color {
         if snapshot.isChecking {
             return StarBarTheme.accent
+        }
+
+        if StarBarAppSettings.isRealAccessUnlockedForTesting {
+            return StarBarTheme.success
         }
 
         if let subscription = snapshot.subscription {
@@ -2238,12 +2496,14 @@ private struct AppSettingsTab: View {
     var body: some View {
         SectionBlock(title: "App") {
             MenuBarDisplayRows()
-            Button("Open macOS Settings", action: openSystemSettings)
+            Button(openSettingsTitle, action: openSystemSettings)
             Button("Unlink License", role: .destructive) {
                 isConfirmingUnlink = true
             }
             .disabled(licenseController.snapshot.licenseKey == nil)
+            #if os(macOS)
             Button("Quit StarBar", role: .destructive, action: quit)
+            #endif
         }
         .confirmationDialog(
             "Unlink License?",
@@ -2255,8 +2515,16 @@ private struct AppSettingsTab: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This removes the saved license from this Mac and returns StarBar to demo mode.")
+            Text("This removes the saved license from this device and returns StarBar to demo mode.")
         }
+    }
+
+    private var openSettingsTitle: String {
+        #if os(macOS)
+        "Open macOS Settings"
+        #else
+        "Open iOS Settings"
+        #endif
     }
 }
 
@@ -2470,8 +2738,7 @@ private struct EventFilterMenu: View {
                     .foregroundStyle(StarBarTheme.primaryText)
             }
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .starBarMenuChrome()
         .frame(width: 36, height: 36)
     }
 
@@ -2486,6 +2753,34 @@ private struct EventFilterMenu: View {
                 }
             }
         )
+    }
+}
+
+private struct StarBarMenuChromeModifier: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+        #else
+        content
+        #endif
+    }
+}
+
+extension View {
+    func starBarMenuChrome() -> some View {
+        modifier(StarBarMenuChromeModifier())
+    }
+
+    @ViewBuilder
+    func starBarPointingHandCursor() -> some View {
+        #if os(macOS)
+        pointingHandCursor()
+        #else
+        self
+        #endif
     }
 }
 

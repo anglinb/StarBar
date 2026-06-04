@@ -9,15 +9,25 @@ import {
   KeyRound,
   LoaderCircle,
   Mail,
+  MessageSquare,
+  Monitor,
   Plus,
   RefreshCw,
   Search,
   ShoppingBag,
   Sparkles,
+  User,
 } from "lucide-react"
 import { type FormEvent, useEffect, useMemo, useState } from "react"
-import { fetchAdminLicenses, grantAdminLicense, retryAdminActivationEmail } from "./api"
+import {
+  fetchAdminFeedback,
+  fetchAdminLicenses,
+  grantAdminLicense,
+  retryAdminActivationEmail,
+} from "./api"
 import type {
+  AdminFeedbackResponse,
+  AdminFeedbackSubmission,
   AdminGrantLicenseResponse,
   AdminLicense,
   AdminLicensesResponse,
@@ -64,6 +74,10 @@ const matchesSearch = (license: AdminLicense, query: string) => {
     license.activationEmailLastError ?? "",
     license.stripeCheckoutSessionId ?? "",
     license.activation?.deviceId ?? "",
+    license.activation?.deviceName ?? "",
+    license.activation?.deviceModel ?? "",
+    license.activation?.osVersion ?? "",
+    license.activation?.appVersion ?? "",
   ]
     .join(" ")
     .toLowerCase()
@@ -243,8 +257,81 @@ function LicenseRow({
   )
 }
 
+function FeedbackContextItem({
+  label,
+  value,
+}: {
+  readonly label: string
+  readonly value: string | null | undefined
+}) {
+  if (!value) return null
+
+  return (
+    <span className="feedback-context-item">
+      <small>{label}</small>
+      <strong>{value}</strong>
+    </span>
+  )
+}
+
+function FeedbackCard({ submission }: { readonly submission: AdminFeedbackSubmission }) {
+  return (
+    <article className="feedback-card">
+      <header className="feedback-card-header">
+        <span className="metric-icon" aria-hidden="true">
+          <User size={16} strokeWidth={2.3} />
+        </span>
+        <div>
+          <h3>{submission.name}</h3>
+          <a href={`mailto:${submission.email}`}>{submission.email}</a>
+        </div>
+        <span className="feedback-created">{formatDate(submission.createdAt)}</span>
+      </header>
+
+      <p className="feedback-message">{submission.message}</p>
+
+      <div className="feedback-context" aria-label="Feedback context">
+        <FeedbackContextItem
+          label="License"
+          value={submission.licenseKey ?? (submission.isDemoMode ? "Demo mode" : null)}
+        />
+        <FeedbackContextItem label="Device" value={submission.deviceName} />
+        <FeedbackContextItem label="Model" value={submission.deviceModel} />
+        <FeedbackContextItem label="OS" value={submission.osVersion} />
+        <FeedbackContextItem label="App" value={submission.appVersion} />
+        <FeedbackContextItem label="Subscription" value={submission.subscription?.status} />
+        <FeedbackContextItem label="Plan" value={submission.subscription?.planName} />
+        <FeedbackContextItem label="Pricing" value={submission.subscription?.pricing} />
+      </div>
+
+      <footer className="feedback-card-footer">
+        {submission.licenseKey ? (
+          <button
+            aria-label={`Copy ${submission.licenseKey}`}
+            className="mini-button"
+            onClick={() => void copyText(submission.licenseKey ?? "")}
+            type="button"
+          >
+            <Copy size={13} strokeWidth={2.2} />
+            Copy license
+          </button>
+        ) : null}
+        <span className="feedback-email-status">
+          <Mail size={13} strokeWidth={2.2} />
+          {submission.emailedAt
+            ? `Emailed ${formatDate(submission.emailedAt)}`
+            : submission.emailLastError
+              ? `Email failed: ${submission.emailLastError}`
+              : "Email pending"}
+        </span>
+      </footer>
+    </article>
+  )
+}
+
 export function App() {
   const [data, setData] = useState<AdminLicensesResponse | null>(null)
+  const [feedbackData, setFeedbackData] = useState<AdminFeedbackResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [grantEmail, setGrantEmail] = useState("")
@@ -264,8 +351,12 @@ export function App() {
     setError(null)
 
     try {
-      const nextData = await fetchAdminLicenses()
+      const [nextData, nextFeedbackData] = await Promise.all([
+        fetchAdminLicenses(),
+        fetchAdminFeedback(),
+      ])
       setData(nextData)
+      setFeedbackData(nextFeedbackData)
       setUpdatedAt(new Date())
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load licenses")
@@ -461,6 +552,36 @@ export function App() {
           ) : null}
         </div>
       </section>
+
+      {feedbackData ? (
+        <section className="feedback-panel" aria-labelledby="feedback-heading">
+          <div className="section-heading">
+            <span className="metric-icon" aria-hidden="true">
+              <MessageSquare size={16} strokeWidth={2.3} />
+            </span>
+            <div>
+              <h2 id="feedback-heading">Feedback</h2>
+              <span className="muted">
+                {feedbackData.feedback.length.toLocaleString()} recent submission
+                {feedbackData.feedback.length === 1 ? "" : "s"}
+              </span>
+            </div>
+          </div>
+
+          {feedbackData.feedback.length > 0 ? (
+            <div className="feedback-grid">
+              {feedbackData.feedback.map((submission) => (
+                <FeedbackCard key={submission.id} submission={submission} />
+              ))}
+            </div>
+          ) : (
+            <div className="feedback-empty">
+              <Monitor size={18} strokeWidth={2.2} />
+              <span>No feedback yet</span>
+            </div>
+          )}
+        </section>
+      ) : null}
 
       <section className="toolbar" aria-label="License filters">
         <label className="search-field">

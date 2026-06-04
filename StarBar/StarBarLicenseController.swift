@@ -2,12 +2,22 @@ import CryptoKit
 import Darwin
 import Foundation
 import Security
+#if canImport(UIKit)
+import UIKit
+#endif
 
 protocol StarBarLicenseServicing: Sendable {
     func activate(deviceID: String, licenseKey: String) async throws -> StarBarLicenseActivationResponse
     func transferActivation(deviceID: String, licenseKey: String) async throws -> StarBarLicenseActivationResponse
     func status(deviceID: String, licenseKey: String) async throws -> StarBarLicenseStatusResponse
     func manage(deviceID: String, licenseKey: String) async throws -> StarBarLicenseManageResponse
+    func submitFeedback(
+        name: String,
+        email: String,
+        message: String,
+        licenseSnapshot: StarBarLicenseSnapshot,
+        isDemoMode: Bool
+    ) async throws -> StarBarFeedbackResponse
 }
 
 struct StarBarLicenseActivationResponse: Decodable, Equatable, Sendable {
@@ -79,6 +89,19 @@ struct StarBarLicenseManageResult: Equatable, Sendable {
     var url: URL?
 }
 
+struct StarBarFeedbackResponse: Decodable, Equatable, Sendable {
+    var object: String
+    var id: String
+    var emailSent: Bool
+    var createdAt: String
+    var message: String
+}
+
+struct StarBarFeedbackResult: Equatable, Sendable {
+    var isSuccess: Bool
+    var message: String
+}
+
 enum StarBarLicenseAPIError: LocalizedError, Equatable, Sendable {
     case invalidResponse
     case invalidJSON
@@ -110,6 +133,20 @@ final class StarBarLicenseAPIClient: StarBarLicenseServicing, @unchecked Sendabl
         var DeviceModel: String?
         var OSVersion: String
         var AppVersion: String
+    }
+
+    private struct FeedbackRequest: Encodable {
+        var Name: String
+        var Email: String
+        var Message: String
+        var LicenseKey: String?
+        var DeviceID: String
+        var DeviceName: String
+        var DeviceModel: String?
+        var OSVersion: String
+        var AppVersion: String
+        var IsDemoMode: Bool
+        var Subscription: StarBarSubscriptionInfo?
     }
 
     private struct ProblemResponse: Decodable {
@@ -161,6 +198,31 @@ final class StarBarLicenseAPIClient: StarBarLicenseServicing, @unchecked Sendabl
         try await post("manage", payload: Self.deviceRequest(deviceID: deviceID, licenseKey: licenseKey))
     }
 
+    func submitFeedback(
+        name: String,
+        email: String,
+        message: String,
+        licenseSnapshot: StarBarLicenseSnapshot,
+        isDemoMode: Bool
+    ) async throws -> StarBarFeedbackResponse {
+        try await post(
+            "feedback",
+            payload: FeedbackRequest(
+                Name: name,
+                Email: email,
+                Message: message,
+                LicenseKey: licenseSnapshot.licenseKey,
+                DeviceID: licenseSnapshot.deviceID,
+                DeviceName: Self.currentDeviceName,
+                DeviceModel: Self.currentDeviceModel,
+                OSVersion: Self.currentOSVersion,
+                AppVersion: Self.currentAppVersion,
+                IsDemoMode: isDemoMode,
+                Subscription: licenseSnapshot.subscription
+            )
+        )
+    }
+
     private func post<Response: Decodable, Payload: Encodable>(_ path: String, payload: Payload) async throws -> Response {
         let url = baseURL.appendingPathComponent(path)
         var request = URLRequest(url: url)
@@ -209,12 +271,20 @@ final class StarBarLicenseAPIClient: StarBarLicenseServicing, @unchecked Sendabl
     }
 
     private static var currentDeviceName: String {
+        #if canImport(UIKit)
+        UIDevice.current.name
+        #else
         Host.current().localizedName ?? ProcessInfo.processInfo.hostName
+        #endif
     }
 
     private static var currentOSVersion: String {
+        #if canImport(UIKit)
+        "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)"
+        #else
         let version = ProcessInfo.processInfo.operatingSystemVersion
         return "macOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
+        #endif
     }
 
     private static var currentAppVersion: String {
@@ -234,13 +304,18 @@ final class StarBarLicenseAPIClient: StarBarLicenseServicing, @unchecked Sendabl
     }
 
     private static var currentDeviceModel: String? {
+        #if canImport(UIKit)
+        let modelKey = "hw.machine"
+        #else
+        let modelKey = "hw.model"
+        #endif
         var size = 0
-        guard sysctlbyname("hw.model", nil, &size, nil, 0) == 0, size > 0 else {
+        guard sysctlbyname(modelKey, nil, &size, nil, 0) == 0, size > 0 else {
             return nil
         }
 
         var buffer = [CChar](repeating: 0, count: size)
-        guard sysctlbyname("hw.model", &buffer, &size, nil, 0) == 0 else {
+        guard sysctlbyname(modelKey, &buffer, &size, nil, 0) == 0 else {
             return nil
         }
 
@@ -514,6 +589,35 @@ final class StarBarLicenseController: ObservableObject {
             snapshot.isChecking = false
             snapshot.message = message
             return StarBarLicenseManageResult(isSuccess: false, message: message, url: nil)
+        }
+    }
+
+    func submitFeedback(name: String, email: String, message: String) async -> StarBarFeedbackResult {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedMessage = message.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard trimmedName.isEmpty == false else {
+            return StarBarFeedbackResult(isSuccess: false, message: "Enter your name.")
+        }
+        guard trimmedEmail.contains("@"), trimmedEmail.contains(".") else {
+            return StarBarFeedbackResult(isSuccess: false, message: "Enter a valid email address.")
+        }
+        guard trimmedMessage.isEmpty == false else {
+            return StarBarFeedbackResult(isSuccess: false, message: "Enter a message.")
+        }
+
+        do {
+            let response = try await client.submitFeedback(
+                name: trimmedName,
+                email: trimmedEmail,
+                message: trimmedMessage,
+                licenseSnapshot: snapshot,
+                isDemoMode: StarBarAppSettings.isDemoModeEnabled
+            )
+            return StarBarFeedbackResult(isSuccess: true, message: response.message)
+        } catch {
+            return StarBarFeedbackResult(isSuccess: false, message: Self.message(for: error))
         }
     }
 

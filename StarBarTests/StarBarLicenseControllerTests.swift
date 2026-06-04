@@ -231,6 +231,42 @@ final class StarBarLicenseControllerTests: XCTestCase {
         XCTAssertEqual(relaunchedController.snapshot.deviceID, activatedController.snapshot.deviceID)
     }
 
+    func testFeedbackSubmissionRequiresMessageAndSendsCurrentLicenseContext() async throws {
+        let suiteName = "StarBarLicenseControllerTests-\(UUID().uuidString)"
+        let userDefaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        userDefaults.removePersistentDomain(forName: suiteName)
+
+        let client = StubLicenseClient()
+        let controller = StarBarLicenseController(
+            client: client,
+            userDefaults: userDefaults,
+            licenseStore: InMemoryLicenseRecordStore(),
+            now: { Date(timeIntervalSince1970: 1_800_000_000) },
+            setDemoMode: { _ in }
+        )
+
+        _ = await controller.activate(licenseKey: "starbar-test-0001")
+        let missingMessage = await controller.submitFeedback(
+            name: "Brian",
+            email: "brian@example.com",
+            message: " "
+        )
+        XCTAssertFalse(missingMessage.isSuccess)
+        XCTAssertEqual(missingMessage.message, "Enter a message.")
+
+        let result = await controller.submitFeedback(
+            name: "Brian",
+            email: "brian@example.com",
+            message: "The menu bar looks great."
+        )
+        let feedback = await client.feedbackSubmissions()
+
+        XCTAssertTrue(result.isSuccess)
+        XCTAssertEqual(feedback.count, 1)
+        XCTAssertEqual(feedback.first?.licenseSnapshot.licenseKey, "STARBAR-TEST-0001")
+        XCTAssertEqual(feedback.first?.message, "The menu bar looks great.")
+    }
+
 }
 
 private final class InMemoryLicenseRecordStore: StarBarLicenseRecordStoring {
@@ -252,8 +288,17 @@ private final class InMemoryLicenseRecordStore: StarBarLicenseRecordStoring {
 }
 
 private actor StubLicenseClient: StarBarLicenseServicing {
+    struct FeedbackSubmission: Sendable {
+        var name: String
+        var email: String
+        var message: String
+        var licenseSnapshot: StarBarLicenseSnapshot
+        var isDemoMode: Bool
+    }
+
     private var statusCalls = 0
     private var transferCalls = 0
+    private var feedback: [FeedbackSubmission] = []
     private let statusResponse: StarBarLicenseStatusResponse
     private let activationError: (any Error)?
 
@@ -322,6 +367,35 @@ private actor StubLicenseClient: StarBarLicenseServicing {
             object: "subscriptionManageSession",
             url: "https://billing.stripe.test/session"
         )
+    }
+
+    func submitFeedback(
+        name: String,
+        email: String,
+        message: String,
+        licenseSnapshot: StarBarLicenseSnapshot,
+        isDemoMode: Bool
+    ) async throws -> StarBarFeedbackResponse {
+        feedback.append(
+            FeedbackSubmission(
+                name: name,
+                email: email,
+                message: message,
+                licenseSnapshot: licenseSnapshot,
+                isDemoMode: isDemoMode
+            )
+        )
+        return StarBarFeedbackResponse(
+            object: "feedbackSubmission",
+            id: "feedback-test",
+            emailSent: true,
+            createdAt: "2027-01-15T20:00:00.000Z",
+            message: "Thanks for the feedback. It has been sent to StarBar support."
+        )
+    }
+
+    func feedbackSubmissions() -> [FeedbackSubmission] {
+        feedback
     }
 
     static func makeStatusResponse(

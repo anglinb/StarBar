@@ -53,6 +53,7 @@ final class StatusBarController: NSObject {
     private var popoverCloseObserver: NSObjectProtocol?
     private var onboardingWindow: NSWindow?
     private var licenseKeyWindow: NSWindow?
+    private var feedbackWindow: NSWindow?
     private var demoUnlockPillWindow: NSPanel?
     private weak var demoPopoverBorderView: DemoPopoverBorderView?
     private var currentPopoverScreen = StarBarScreen.home
@@ -101,6 +102,9 @@ final class StatusBarController: NSObject {
                     openLicenseKeyWindow: { [weak self] in
                         self?.openLicenseKeyWindow()
                     },
+                    openFeedbackWindow: { [weak self] in
+                        self?.openFeedbackWindow()
+                    },
                     quit: {
                         NSApp.terminate(nil)
                     },
@@ -130,7 +134,10 @@ final class StatusBarController: NSObject {
             self.updateStatusItem(for: self.store.snapshot)
         }
 
-        settingsCancellable = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+        settingsCancellable = Publishers.Merge(
+            NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification),
+            NotificationCenter.default.publisher(for: StarBarAppSettings.pingMenuBarColorCodingDidChangeNotification)
+        )
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 guard let self else {
@@ -164,6 +171,11 @@ final class StatusBarController: NSObject {
 
     @objc private func togglePopover(_ sender: AnyObject?) {
         let anchor = sender as? NSView
+        if isContextMenuEvent(NSApp.currentEvent) {
+            showMenuBarContextMenu(from: anchor)
+            return
+        }
+
         let mode = mode(for: anchor)
         let initialScreen = destinationScreen(for: mode)
 
@@ -176,6 +188,98 @@ final class StatusBarController: NSObject {
         } else {
             openPopover(anchor: anchor, initialScreen: initialScreen)
         }
+    }
+
+    private func isContextMenuEvent(_ event: NSEvent?) -> Bool {
+        guard let event else {
+            return false
+        }
+
+        switch event.type {
+        case .rightMouseDown, .rightMouseUp:
+            return true
+        case .leftMouseDown, .leftMouseUp:
+            return event.modifierFlags.contains(.control)
+        default:
+            return false
+        }
+    }
+
+    private func showMenuBarContextMenu(from anchor: NSView?) {
+        closePopover()
+
+        guard let anchor else {
+            return
+        }
+
+        let menu = makeMenuBarContextMenu()
+        let point = NSPoint(x: anchor.bounds.midX, y: anchor.bounds.minY)
+        menu.popUp(positioning: nil, at: point, in: anchor)
+    }
+
+    private func makeMenuBarContextMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        let selectedModes = Set(MenuBarDisplayMode.storedOrder)
+
+        for mode in MenuBarDisplayMode.menuBarOptions {
+            let item = NSMenuItem(
+                title: mode.title,
+                action: #selector(toggleMenuBarMetric(_:)),
+                keyEquivalent: ""
+            )
+            item.target = self
+            item.representedObject = mode.rawValue
+            item.state = selectedModes.contains(mode) ? .on : .off
+            item.image = NSImage(systemSymbolName: mode.systemImage, accessibilityDescription: mode.title)
+            item.isEnabled = !(selectedModes.count == 1 && selectedModes.contains(mode))
+            menu.addItem(item)
+        }
+
+        menu.addItem(.separator())
+
+        let feedbackItem = NSMenuItem(
+            title: "Send Feedback...",
+            action: #selector(openFeedbackFromMenu(_:)),
+            keyEquivalent: ""
+        )
+        feedbackItem.target = self
+        feedbackItem.image = NSImage(systemSymbolName: "bubble.left.and.bubble.right", accessibilityDescription: "Feedback")
+        menu.addItem(feedbackItem)
+
+        menu.addItem(.separator())
+
+        let quitItem = NSMenuItem(
+            title: "Quit StarBar",
+            action: #selector(quitStarBar(_:)),
+            keyEquivalent: "q"
+        )
+        quitItem.target = self
+        menu.addItem(quitItem)
+
+        return menu
+    }
+
+    @objc private func toggleMenuBarMetric(_ sender: NSMenuItem) {
+        guard
+            let rawValue = sender.representedObject as? String,
+            let mode = MenuBarDisplayMode(rawValue: rawValue)
+        else {
+            return
+        }
+
+        MenuBarDisplayMode.storedOrder = MenuBarDisplayMode.toggledMenuBarOrder(
+            mode,
+            in: MenuBarDisplayMode.storedOrder
+        )
+    }
+
+    @objc private func quitStarBar(_ sender: Any?) {
+        NSApp.terminate(nil)
+    }
+
+    @objc private func openFeedbackFromMenu(_ sender: Any?) {
+        openFeedbackWindow()
     }
 
     private func destinationScreen(for mode: MenuBarDisplayMode?) -> StarBarScreen {
@@ -302,6 +406,38 @@ final class StatusBarController: NSObject {
         window.isReleasedWhenClosed = false
         window.delegate = self
         licenseKeyWindow = window
+
+        closePopover()
+        NSApp.setActivationPolicy(.regular)
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    private func openFeedbackWindow() {
+        if let feedbackWindow {
+            feedbackWindow.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+
+        let controller = NSHostingController(
+            rootView: StarBarFeedbackFormView(
+                licenseController: licenseController,
+                close: { [weak self] in
+                    self?.feedbackWindow?.close()
+                }
+            )
+        )
+        let window = NSWindow(contentViewController: controller)
+        window.title = "Send Feedback"
+        window.styleMask = [.titled, .closable, .miniaturizable]
+        window.setContentSize(NSSize(width: 430, height: 520))
+        window.contentMinSize = NSSize(width: 430, height: 480)
+        window.center()
+        window.isRestorable = false
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        feedbackWindow = window
 
         closePopover()
         NSApp.setActivationPolicy(.regular)
@@ -441,6 +577,7 @@ final class StatusBarController: NSObject {
                 button.imagePosition = .imageLeading
                 button.action = #selector(togglePopover(_:))
                 button.target = self
+                button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             }
             statusItems[mode] = item
         }
@@ -562,6 +699,7 @@ final class StatusBarController: NSObject {
             statusItem.isVisible = false
         }
 
+        let usesPingColorCoding = StarBarAppSettings.isPingMenuBarColorCodingEnabled
         for mode in orderedModes {
             guard let statusItem = statusItems[mode], let button = statusItem.button else {
                 continue
@@ -574,7 +712,8 @@ final class StatusBarController: NSObject {
                 snapshot: snapshot,
                 mode: mode,
                 speedTestState: speedTestState,
-                isDemoMode: isDemoMode
+                isDemoMode: isDemoMode,
+                usesPingColorCoding: usesPingColorCoding
             )
             button.toolTip = "\(isDemoMode ? "Demo Mode - " : "")\(mode.title): \(snapshot.primaryIssue)"
             statusItem.isVisible = true
@@ -618,7 +757,8 @@ final class StatusBarController: NSObject {
         snapshot: StarlinkSnapshot,
         mode: MenuBarDisplayMode,
         speedTestState: NativeSpeedTestState? = nil,
-        isDemoMode: Bool = false
+        isDemoMode: Bool = false,
+        usesPingColorCoding: Bool = false
     ) -> CGFloat {
         button.font = normalMenuBarFont
         button.image = nil
@@ -629,7 +769,14 @@ final class StatusBarController: NSObject {
         button.cell?.usesSingleLineMode = true
 
         let length = menuBarWidth(for: snapshot, mode: mode, speedTestState: speedTestState, isDemoMode: isDemoMode)
-        installMenuBarContentView(in: button, snapshot: snapshot, mode: mode, speedTestState: speedTestState, isDemoMode: isDemoMode)
+        installMenuBarContentView(
+            in: button,
+            snapshot: snapshot,
+            mode: mode,
+            speedTestState: speedTestState,
+            isDemoMode: isDemoMode,
+            usesPingColorCoding: usesPingColorCoding
+        )
         return length
     }
 
@@ -638,13 +785,20 @@ final class StatusBarController: NSObject {
         snapshot: StarlinkSnapshot,
         mode: MenuBarDisplayMode,
         speedTestState: NativeSpeedTestState?,
-        isDemoMode: Bool
+        isDemoMode: Bool,
+        usesPingColorCoding: Bool
     ) {
         button.subviews
             .compactMap { $0 as? MenuBarButtonContentView }
             .forEach { $0.removeFromSuperview() }
 
-        let contentView = MenuBarButtonContentView(snapshot: snapshot, mode: mode, speedTestState: speedTestState, isDemoMode: isDemoMode)
+        let contentView = MenuBarButtonContentView(
+            snapshot: snapshot,
+            mode: mode,
+            speedTestState: speedTestState,
+            isDemoMode: isDemoMode,
+            usesPingColorCoding: usesPingColorCoding
+        )
         contentView.frame = button.bounds
         contentView.autoresizingMask = [.width, .height]
         button.addSubview(contentView)
@@ -974,8 +1128,11 @@ extension StatusBarController: NSWindowDelegate {
             if let licenseKeyWindow = self.licenseKeyWindow, closingWindowID == ObjectIdentifier(licenseKeyWindow) {
                 self.licenseKeyWindow = nil
             }
+            if let feedbackWindow = self.feedbackWindow, closingWindowID == ObjectIdentifier(feedbackWindow) {
+                self.feedbackWindow = nil
+            }
 
-            if self.onboardingWindow == nil && self.licenseKeyWindow == nil {
+            if self.onboardingWindow == nil && self.licenseKeyWindow == nil && self.feedbackWindow == nil {
                 NSApp.setActivationPolicy(.accessory)
             }
         }
@@ -1065,20 +1222,43 @@ private final class DemoPopoverBorderView: NSView {
     }
 }
 
+private extension PingMenuBarColorBand {
+    var menuBarTint: NSColor? {
+        switch self {
+        case .good:
+            return NSColor(calibratedRed: 0.36, green: 0.78, blue: 0.50, alpha: 1)
+        case .warning:
+            return NSColor(calibratedRed: 0.84, green: 0.55, blue: 0.22, alpha: 1)
+        case .poor:
+            return NSColor(calibratedRed: 0.93, green: 0.32, blue: 0.32, alpha: 1)
+        case .unavailable:
+            return nil
+        }
+    }
+}
+
 @MainActor
 private final class MenuBarButtonContentView: NSView {
     private let snapshot: StarlinkSnapshot
     private let mode: MenuBarDisplayMode
     private let speedTestState: NativeSpeedTestState?
     private let isDemoMode: Bool
+    private let usesPingColorCoding: Bool
 
     override var isFlipped: Bool { true }
 
-    init(snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode, speedTestState: NativeSpeedTestState?, isDemoMode: Bool) {
+    init(
+        snapshot: StarlinkSnapshot,
+        mode: MenuBarDisplayMode,
+        speedTestState: NativeSpeedTestState?,
+        isDemoMode: Bool,
+        usesPingColorCoding: Bool
+    ) {
         self.snapshot = snapshot
         self.mode = mode
         self.speedTestState = speedTestState
         self.isDemoMode = isDemoMode
+        self.usesPingColorCoding = usesPingColorCoding
         super.init(frame: .zero)
         wantsLayer = false
     }
@@ -1136,12 +1316,23 @@ private final class MenuBarButtonContentView: NSView {
         )
     }
 
+    private var pingMenuBarTint: NSColor? {
+        guard usesPingColorCoding, mode == .ping else {
+            return nil
+        }
+
+        return PingMenuBarColorBand
+            .band(forPingSuccessPercent: snapshot.history?.pingSuccessPercent)
+            .menuBarTint
+    }
+
     private func drawNormal() {
         let rect = contentBounds
         let title = snapshot.menuBarTitle(mode: mode)
+        let tint = pingMenuBarTint ?? NSColor.labelColor
         let attributes: [NSAttributedString.Key: Any] = [
             .font: StatusBarController.normalMenuBarFont,
-            .foregroundColor: NSColor.labelColor
+            .foregroundColor: tint
         ]
         let titleSize = NSAttributedString(string: title, attributes: attributes).size()
         let iconSize: CGFloat = 11
@@ -1158,7 +1349,8 @@ private final class MenuBarButtonContentView: NSView {
                 y: y + floor((rowHeight - iconSize) / 2),
                 width: iconSize,
                 height: iconSize
-            )
+            ),
+            tint: tint
         )
         title.draw(
             at: NSPoint(
@@ -1176,13 +1368,14 @@ private final class MenuBarButtonContentView: NSView {
             return
         }
 
+        let tint = pingMenuBarTint
         let labelAttributes: [NSAttributedString.Key: Any] = [
             .font: StatusBarController.stackedMenuBarLabelFont,
-            .foregroundColor: NSColor.labelColor
+            .foregroundColor: tint?.withAlphaComponent(0.92) ?? NSColor.labelColor
         ]
         let valueAttributes: [NSAttributedString.Key: Any] = [
             .font: StatusBarController.stackedMenuBarValueFont(for: mode),
-            .foregroundColor: NSColor.labelColor
+            .foregroundColor: tint ?? NSColor.labelColor
         ]
         let labelSize = NSAttributedString(string: parts[0], attributes: labelAttributes).size()
         let valueSize = NSAttributedString(string: parts[1], attributes: valueAttributes).size()
@@ -1353,7 +1546,7 @@ private final class MenuBarButtonContentView: NSView {
             : NSColor.systemRed.withAlphaComponent(0.95)
     }
 
-    private func drawIcon(named name: String, in rect: NSRect) {
+    private func drawIcon(named name: String, in rect: NSRect, tint: NSColor = .labelColor) {
         let config = NSImage.SymbolConfiguration(pointSize: rect.height, weight: .medium)
         guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
             .withSymbolConfiguration(config) else {
@@ -1364,7 +1557,7 @@ private final class MenuBarButtonContentView: NSView {
             return
         }
         tintedImage.lockFocus()
-        NSColor.labelColor.set()
+        tint.set()
         NSRect(origin: .zero, size: tintedImage.size).fill(using: .sourceAtop)
         tintedImage.unlockFocus()
         tintedImage.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)

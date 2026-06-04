@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
     case status
@@ -45,7 +46,7 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .status: "checkmark.seal"
         case .latency: "waveform.path.ecg"
-        case .throughput: "arrow.down.arrow.up"
+        case .throughput: "arrow.up.arrow.down"
         case .ping: "checkmark.circle"
         case .events: "exclamationmark.triangle"
         case .power: "bolt"
@@ -122,6 +123,28 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
         return normalizedModes
     }
 
+    static func toggledMenuBarOrder(
+        _ mode: MenuBarDisplayMode,
+        in modes: [MenuBarDisplayMode]
+    ) -> [MenuBarDisplayMode] {
+        guard mode.isMenuBarOption else {
+            return normalizedMenuBarOrder(modes)
+        }
+
+        var normalizedModes = normalizedMenuBarOrder(modes)
+        if normalizedModes.contains(mode) {
+            guard normalizedModes.count > 1 else {
+                return normalizedModes
+            }
+
+            normalizedModes.removeAll { $0 == mode }
+        } else {
+            normalizedModes.append(mode)
+        }
+
+        return normalizedModes
+    }
+
     static func visualMenuBarOrder(from storedModes: [MenuBarDisplayMode]) -> [MenuBarDisplayMode] {
         Array(storedModes.reversed())
     }
@@ -140,6 +163,63 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable, Sendable {
 
     private var isMenuBarOption: Bool {
         Self.menuBarOptions.contains(self)
+    }
+}
+
+enum MenuBarDisplayPresentation {
+    static let eventsMenuBarWidth: CGFloat = 82
+
+    static func stackedMenuBarTitle(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String? {
+        switch mode {
+        case .latency:
+            return snapshot.stackedLatencyMenuBarTitle
+        case .ping:
+            return snapshot.stackedPingMenuBarTitle
+        case .throughput:
+            return snapshot.stackedThroughputMenuBarTitle
+        case .power:
+            return "POWER\n\(snapshot.menuBarTitle(mode: .power))"
+        case .status, .events, .satellite:
+            return nil
+        }
+    }
+
+    static func statusIconName(for snapshot: StarlinkSnapshot, mode: MenuBarDisplayMode) -> String {
+        if mode != .status {
+            return mode.systemImage
+        }
+
+        switch snapshot.health {
+        case .healthy:
+            return "checkmark.seal.fill"
+        case .degraded:
+            return "exclamationmark.triangle.fill"
+        case .offline:
+            return "wifi.slash"
+        case .unavailable:
+            return "questionmark.circle"
+        }
+    }
+}
+
+enum PingMenuBarColorBand: Equatable, Sendable {
+    case good
+    case warning
+    case poor
+    case unavailable
+
+    static func band(forPingSuccessPercent percent: Double?) -> PingMenuBarColorBand {
+        guard let percent, percent.isFinite else {
+            return .unavailable
+        }
+
+        if percent >= 96 {
+            return .good
+        }
+        if percent > 90 {
+            return .warning
+        }
+        return .poor
     }
 }
 

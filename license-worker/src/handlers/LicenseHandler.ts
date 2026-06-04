@@ -4,6 +4,7 @@ import { Api } from "../api/Api"
 import { BadRequest, InternalServerError, LicenseUnavailable } from "../api/errors"
 import {
   type EmailAddress,
+  type FeedbackResponse,
   type ForgotLicenseResponse,
   type GrantLicenseResponse,
   type LicenseKey,
@@ -63,6 +64,10 @@ const mapLicenseStatusSignerError = (cause: unknown) =>
 
 const forgotLicenseMessage =
   "If that email has active StarBar licenses, recovery details have been sent."
+const feedbackRecipient = "brianranglin@gmail.com" as EmailAddress
+const feedbackAcceptedMessage = "Thanks for the feedback. It has been sent to StarBar support."
+const feedbackSavedMessage =
+  "Thanks for the feedback. It was saved, but email delivery needs attention."
 
 const stripeBackedStatusCanChange = (status: UnsignedLicenseStatusResponse["status"]) =>
   status === "available" || status === "active" || status === "activatedOnAnotherDevice"
@@ -456,6 +461,84 @@ export const LicenseHandlerLive = HttpApiBuilder.group(Api, "licenses", (handler
       }).pipe(Effect.withSpan("LicenseHandler.forgotLicense"))
     )
 
+    .handle("submitFeedback", ({ payload }) =>
+      Effect.gen(function* () {
+        yield* Effect.annotateCurrentSpan({
+          email: payload.Email,
+          licenseKey: payload.LicenseKey ?? "none",
+        })
+
+        const repo = yield* LicenseRepository
+        const mailer = yield* Mailer
+        const submission = yield* repo.createFeedbackSubmission({
+          id: crypto.randomUUID(),
+          name: payload.Name,
+          email: payload.Email,
+          message: payload.Message,
+          ...(payload.LicenseKey ? { licenseKey: payload.LicenseKey } : {}),
+          ...(payload.DeviceID ? { deviceId: payload.DeviceID } : {}),
+          ...(payload.DeviceName ? { deviceName: payload.DeviceName } : {}),
+          ...(payload.DeviceModel ? { deviceModel: payload.DeviceModel } : {}),
+          ...(payload.OSVersion ? { osVersion: payload.OSVersion } : {}),
+          ...(payload.AppVersion ? { appVersion: payload.AppVersion } : {}),
+          isDemoMode: payload.IsDemoMode,
+          ...(payload.Subscription ? { subscription: payload.Subscription } : {}),
+        })
+
+        const emailResult = yield* Effect.either(
+          mailer.sendFeedbackEmail({
+            to: feedbackRecipient,
+            replyTo: payload.Email,
+            name: payload.Name,
+            email: payload.Email,
+            message: payload.Message,
+            ...(payload.LicenseKey ? { licenseKey: payload.LicenseKey } : {}),
+            ...(payload.DeviceID ? { deviceId: payload.DeviceID } : {}),
+            ...(payload.DeviceName ? { deviceName: payload.DeviceName } : {}),
+            ...(payload.DeviceModel ? { deviceModel: payload.DeviceModel } : {}),
+            ...(payload.OSVersion ? { osVersion: payload.OSVersion } : {}),
+            ...(payload.AppVersion ? { appVersion: payload.AppVersion } : {}),
+            isDemoMode: payload.IsDemoMode,
+            ...(payload.Subscription ? { subscription: payload.Subscription } : {}),
+          })
+        )
+
+        if (emailResult._tag === "Right") {
+          yield* repo
+            .markFeedbackEmailed({ id: submission.id })
+            .pipe(Effect.catchAll(() => Effect.void))
+        } else {
+          const message = stringifyMailerFailure(
+            emailResult.left.message || "Feedback email send failed.",
+            emailResult.left.cause
+          )
+          yield* repo
+            .markFeedbackEmailFailed({
+              id: submission.id,
+              error: message,
+            })
+            .pipe(Effect.catchAll(() => Effect.void))
+          yield* Effect.sync(() => {
+            console.error("Feedback email send failed", {
+              email: payload.Email,
+              licenseKey: payload.LicenseKey,
+              feedbackId: submission.id,
+              message,
+              cause: emailResult.left.cause,
+            })
+          })
+        }
+
+        return {
+          object: "feedbackSubmission" as const,
+          id: submission.id,
+          emailSent: emailResult._tag === "Right",
+          createdAt: submission.createdAt,
+          message: emailResult._tag === "Right" ? feedbackAcceptedMessage : feedbackSavedMessage,
+        } satisfies FeedbackResponse
+      }).pipe(Effect.withSpan("LicenseHandler.submitFeedback"))
+    )
+
     .handle("grantLicense", ({ headers, payload }) =>
       Effect.gen(function* () {
         yield* Effect.annotateCurrentSpan({ email: payload.email })
@@ -528,5 +611,15 @@ export const LicenseHandlerLive = HttpApiBuilder.group(Api, "licenses", (handler
         const repo = yield* LicenseRepository
         return yield* repo.listAdminLicenses()
       }).pipe(Effect.withSpan("LicenseHandler.adminLicenses"))
+    )
+
+    .handle("adminFeedback", ({ headers }) =>
+      Effect.gen(function* () {
+        const adminAuth = yield* AdminAuth
+        yield* adminAuth.verifyAuthorization(headers.authorization)
+
+        const repo = yield* LicenseRepository
+        return yield* repo.listAdminFeedback()
+      }).pipe(Effect.withSpan("LicenseHandler.adminFeedback"))
     )
 )

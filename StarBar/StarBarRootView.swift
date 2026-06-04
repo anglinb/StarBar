@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum StarBarScreen: String, CaseIterable, Identifiable {
+enum StarBarScreen: String, CaseIterable, Identifiable, Hashable {
     case home
     case menuBar
     case statistics
@@ -49,7 +49,7 @@ enum StarBarScreen: String, CaseIterable, Identifiable {
         case .pingSuccess: "checkmark.circle"
         case .latency: "waveform.path.ecg"
         case .powerDraw: "bolt"
-        case .throughput: "arrow.down.arrow.up"
+        case .throughput: "arrow.up.arrow.down"
         case .events: "exclamationmark.triangle"
         case .network: "wifi"
         case .subscription: "creditcard"
@@ -68,6 +68,7 @@ struct StarBarRootView: View {
     @ObservedObject var licenseController: StarBarLicenseController
     let openSystemSettings: () -> Void
     let openLicenseKeyWindow: () -> Void
+    let openFeedbackWindow: () -> Void
     let quit: () -> Void
     var initialScreen: StarBarScreen = .home
     var showsMenuBarConfigurationPanel: Bool = true
@@ -79,6 +80,7 @@ struct StarBarRootView: View {
         licenseController: StarBarLicenseController = StarBarLicenseController(),
         openSystemSettings: @escaping () -> Void,
         openLicenseKeyWindow: @escaping () -> Void = {},
+        openFeedbackWindow: @escaping () -> Void = {},
         quit: @escaping () -> Void,
         initialScreen: StarBarScreen = .home,
         showsMenuBarConfigurationPanel: Bool = true
@@ -87,6 +89,7 @@ struct StarBarRootView: View {
         self.licenseController = licenseController
         self.openSystemSettings = openSystemSettings
         self.openLicenseKeyWindow = openLicenseKeyWindow
+        self.openFeedbackWindow = openFeedbackWindow
         self.quit = quit
         self.initialScreen = initialScreen
         self.showsMenuBarConfigurationPanel = showsMenuBarConfigurationPanel
@@ -119,7 +122,12 @@ struct StarBarRootView: View {
                                 showsMenuBarConfigurationPanel: showsMenuBarConfigurationPanel,
                                 showMenuBarConfiguration: { navigate(.menuBar) }
                             ) {
-                                HomeDashboardView(snapshot: store.snapshot, navigate: navigate)
+                                HomeDashboardView(
+                                    snapshot: store.snapshot,
+                                    navigate: navigate,
+                                    openFeedback: openFeedbackWindow,
+                                    quit: quit
+                                )
                             }
                             .padding(.top, 16)
                         case .menuBar:
@@ -357,7 +365,7 @@ private struct DemoModeBadge: View {
             }
         }
         .buttonStyle(.plain)
-        .pointingHandCursor()
+        .starBarPointingHandCursor()
         .fixedSize()
     }
 }
@@ -367,6 +375,7 @@ struct MenuBarView: View {
     @ObservedObject var licenseController: StarBarLicenseController
     let openSettings: () -> Void
     var openLicenseKeyWindow: () -> Void = {}
+    var openFeedbackWindow: () -> Void = {}
     let quit: () -> Void
     var initialScreen: StarBarScreen = .home
 
@@ -376,6 +385,7 @@ struct MenuBarView: View {
             licenseController: licenseController,
             openSystemSettings: openSettings,
             openLicenseKeyWindow: openLicenseKeyWindow,
+            openFeedbackWindow: openFeedbackWindow,
             quit: quit,
             initialScreen: initialScreen
         )

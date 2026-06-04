@@ -201,13 +201,20 @@ private struct AppInfoSettings: View {
 #if DEBUG
 private struct DebugDemoModeSettings: View {
     @State private var isDemoModeEnabled = StarBarAppSettings.isDemoModeEnabled
+    @State private var isRealAccessUnlockedForTesting = StarBarAppSettings.isRealAccessUnlockedForTesting
 
     var body: some View {
         Section("Debug") {
+            Toggle("Force Real Access", isOn: realAccessBinding)
             Toggle("Demo Mode", isOn: demoModeBinding)
+                .disabled(isRealAccessUnlockedForTesting)
         }
         .onReceive(NotificationCenter.default.publisher(for: StarBarAppSettings.demoModeDidChangeNotification)) { notification in
             isDemoModeEnabled = notification.userInfo?["isDemoModeEnabled"] as? Bool ?? StarBarAppSettings.isDemoModeEnabled
+        }
+        .onReceive(NotificationCenter.default.publisher(for: StarBarAppSettings.forceRealAccessDidChangeNotification)) { notification in
+            isRealAccessUnlockedForTesting = notification.userInfo?["isRealAccessUnlockedForTesting"] as? Bool ?? StarBarAppSettings.isRealAccessUnlockedForTesting
+            isDemoModeEnabled = StarBarAppSettings.isDemoModeEnabled
         }
     }
 
@@ -219,6 +226,19 @@ private struct DebugDemoModeSettings: View {
             set: { newValue in
                 isDemoModeEnabled = newValue
                 StarBarAppSettings.isDemoModeEnabled = newValue
+            }
+        )
+    }
+
+    private var realAccessBinding: Binding<Bool> {
+        Binding(
+            get: {
+                isRealAccessUnlockedForTesting
+            },
+            set: { newValue in
+                isRealAccessUnlockedForTesting = newValue
+                StarBarAppSettings.isRealAccessUnlockedForTesting = newValue
+                isDemoModeEnabled = StarBarAppSettings.isDemoModeEnabled
             }
         )
     }

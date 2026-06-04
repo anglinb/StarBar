@@ -89,6 +89,16 @@ final class MenuBarDisplayModeTests: XCTestCase {
         XCTAssertEqual(snapshot.menuBarTitle(mode: .power), "21 W")
     }
 
+    func testPingMenuBarColorBandThresholds() {
+        XCTAssertEqual(PingMenuBarColorBand.band(forPingSuccessPercent: 100), .good)
+        XCTAssertEqual(PingMenuBarColorBand.band(forPingSuccessPercent: 96), .good)
+        XCTAssertEqual(PingMenuBarColorBand.band(forPingSuccessPercent: 95.9), .warning)
+        XCTAssertEqual(PingMenuBarColorBand.band(forPingSuccessPercent: 90.1), .warning)
+        XCTAssertEqual(PingMenuBarColorBand.band(forPingSuccessPercent: 90), .poor)
+        XCTAssertEqual(PingMenuBarColorBand.band(forPingSuccessPercent: nil), .unavailable)
+        XCTAssertEqual(PingMenuBarColorBand.band(forPingSuccessPercent: .nan), .unavailable)
+    }
+
     func testEventsMenuBarModeShowsRecentOutageCount() {
         var snapshot = StarlinkSnapshot.sample
 
@@ -179,6 +189,34 @@ final class MenuBarDisplayModeTests: XCTestCase {
         XCTAssertEqual(MenuBarDisplayMode.normalizedMenuBarOrder([.power, .events]), [.power, .events])
         XCTAssertEqual(MenuBarDisplayMode.normalizedMenuBarOrder([.power, .power]), [.power])
         XCTAssertEqual(MenuBarDisplayMode.normalizedMenuBarOrder([]), MenuBarDisplayMode.defaultOrder)
+    }
+
+    func testTogglingMenuBarOrderAddsUncheckedMode() {
+        XCTAssertEqual(
+            MenuBarDisplayMode.toggledMenuBarOrder(.power, in: [.latency, .ping]),
+            [.latency, .ping, .power]
+        )
+    }
+
+    func testTogglingMenuBarOrderRemovesCheckedMode() {
+        XCTAssertEqual(
+            MenuBarDisplayMode.toggledMenuBarOrder(.latency, in: [.latency, .ping, .power]),
+            [.ping, .power]
+        )
+    }
+
+    func testTogglingMenuBarOrderKeepsLastVisibleMode() {
+        XCTAssertEqual(
+            MenuBarDisplayMode.toggledMenuBarOrder(.latency, in: [.latency]),
+            [.latency]
+        )
+    }
+
+    func testTogglingMenuBarOrderIgnoresNonMenuBarMode() {
+        XCTAssertEqual(
+            MenuBarDisplayMode.toggledMenuBarOrder(.satellite, in: [.latency, .ping]),
+            [.latency, .ping]
+        )
     }
 
     func testStoredOrderPostsScopedChangeNotification() {

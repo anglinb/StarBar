@@ -3,6 +3,7 @@ import { Layer } from "effect"
 import { ApiLiveFromEnv, type WorkerEnv } from "./ApiLive"
 import { Api } from "./api/Api"
 import type {
+  AdminFeedbackResponse,
   AdminLicensesResponse,
   GrantLicenseResponse,
   RetryActivationEmailResponse,
@@ -99,6 +100,7 @@ const cfRequestFields = (request: Request) => {
 const routeNameForPath = (pathname: string) => {
   if (isStripeWebhookPath(pathname)) return "stripeWebhook"
   if (isAdminDataPath(pathname)) return "adminData"
+  if (isAdminFeedbackPath(pathname)) return "adminFeedback"
   if (isAdminGrantPath(pathname)) return "adminGrant"
   if (isAdminRetryEmailPath(pathname)) return "adminRetryEmail"
   if (isAdminPath(pathname) || isAdminAssetPath(pathname)) return "admin"
@@ -366,6 +368,7 @@ const isAdminPath = (pathname: string) => pathname === "/admin" || pathname === 
 const isAdminAssetPath = (pathname: string) =>
   pathname === "/admin/" || pathname.startsWith("/admin/assets/")
 const isAdminDataPath = (pathname: string) => pathname === "/admin/data"
+const isAdminFeedbackPath = (pathname: string) => pathname === "/admin/feedback"
 const isAdminGrantPath = (pathname: string) => pathname === "/admin/grant"
 const isAdminRetryEmailPath = (pathname: string) => pathname === "/admin/retry-email"
 const isPurchaseSuccessPath = (pathname: string) =>
@@ -774,6 +777,9 @@ const isAdminLicensesResponse = (value: unknown): value is AdminLicensesResponse
   isRecord(value.summary) &&
   Array.isArray(value.licenses)
 
+const isAdminFeedbackResponse = (value: unknown): value is AdminFeedbackResponse =>
+  isRecord(value) && value.object === "adminFeedback" && Array.isArray(value.feedback)
+
 const isGrantLicenseResponse = (value: unknown): value is GrantLicenseResponse =>
   isRecord(value) &&
   value.object === "licenseGrant" &&
@@ -829,6 +835,45 @@ const serveAdminData = async (request: Request, env: WorkerEnv, ctx: ExecutionCo
 
       if (!response.ok || !isAdminLicensesResponse(body)) {
         return new Response(JSON.stringify({ error: "Could not load license administration data." }), {
+          status: response.ok ? 502 : response.status,
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": "no-store, private",
+          },
+        })
+      }
+
+      return new Response(JSON.stringify(body), {
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          ...adminSecurityHeaders,
+        },
+      })
+    } finally {
+      ctx.waitUntil(dispose())
+    }
+  })
+}
+
+const serveAdminFeedback = async (request: Request, env: WorkerEnv, ctx: ExecutionContext) => {
+  if (request.method !== "GET") return new Response(null, { status: 405 })
+
+  return withAdminAuth(request, env, async () => {
+    const { handler, dispose } = makeWorkerHandler(env)
+
+    try {
+      const response = await handler(
+        new Request("https://license.starbar.app/v1/admin/feedback", {
+          method: "GET",
+          headers: {
+            authorization: `Bearer ${env.ADMIN_API_TOKEN}`,
+          },
+        })
+      )
+      const body = await readJson(response)
+
+      if (!response.ok || !isAdminFeedbackResponse(body)) {
+        return new Response(JSON.stringify({ error: "Could not load feedback administration data." }), {
           status: response.ok ? 502 : response.status,
           headers: {
             "content-type": "application/json; charset=utf-8",
@@ -1439,12 +1484,15 @@ const handleFetch = async (request: Request, env: WorkerEnv, ctx: ExecutionConte
   if (isAdminDataPath(url.pathname)) {
     return serveAdminData(request, env, ctx)
   }
-    if (isAdminGrantPath(url.pathname)) {
-      return serveAdminGrant(request, env, ctx)
-    }
-    if (isAdminRetryEmailPath(url.pathname)) {
-      return serveAdminRetryEmail(request, env, ctx)
-    }
+  if (isAdminFeedbackPath(url.pathname)) {
+    return serveAdminFeedback(request, env, ctx)
+  }
+  if (isAdminGrantPath(url.pathname)) {
+    return serveAdminGrant(request, env, ctx)
+  }
+  if (isAdminRetryEmailPath(url.pathname)) {
+    return serveAdminRetryEmail(request, env, ctx)
+  }
   if (isAdminPath(url.pathname) || isAdminAssetPath(url.pathname)) {
     return serveAdminAsset(request, env)
   }

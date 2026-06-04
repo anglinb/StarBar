@@ -33,6 +33,8 @@ export const StripeMode = Schema.Literal("test", "live")
 export type StripeMode = typeof StripeMode.Type
 
 const DeviceMetadataField = Schema.String.pipe(Schema.minLength(1), Schema.maxLength(256))
+const FeedbackName = Schema.String.pipe(Schema.minLength(1), Schema.maxLength(160))
+const FeedbackMessage = Schema.String.pipe(Schema.minLength(1), Schema.maxLength(5000))
 
 export const LicenseStatus = Schema.Literal(
   "available",
@@ -228,6 +230,28 @@ export class RetryActivationEmailResponse extends Schema.Class<RetryActivationEm
   activationEmailLastError: Schema.NullOr(Schema.String),
 }) {}
 
+export class FeedbackRequest extends Schema.Class<FeedbackRequest>("FeedbackRequest")({
+  Name: FeedbackName,
+  Email: EmailAddress,
+  Message: FeedbackMessage,
+  LicenseKey: Schema.optional(LicenseKey),
+  DeviceID: Schema.optional(DeviceId),
+  DeviceName: Schema.optional(DeviceMetadataField),
+  DeviceModel: Schema.optional(DeviceMetadataField),
+  OSVersion: Schema.optional(DeviceMetadataField),
+  AppVersion: Schema.optional(DeviceMetadataField),
+  IsDemoMode: Schema.optionalWith(Schema.Boolean, { default: () => false }),
+  Subscription: Schema.optional(LicenseSubscriptionInfo),
+}) {}
+
+export class FeedbackResponse extends Schema.Class<FeedbackResponse>("FeedbackResponse")({
+  object: Schema.Literal("feedbackSubmission"),
+  id: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(128)),
+  emailSent: Schema.Boolean,
+  createdAt: Schema.String,
+  message: Schema.String,
+}) {}
+
 export class AdminLicenseActivation extends Schema.Class<AdminLicenseActivation>(
   "AdminLicenseActivation"
 )({
@@ -254,6 +278,26 @@ export class AdminLicense extends Schema.Class<AdminLicense>("AdminLicense")({
   activation: Schema.NullOr(AdminLicenseActivation),
 }) {}
 
+export class AdminFeedbackSubmission extends Schema.Class<AdminFeedbackSubmission>(
+  "AdminFeedbackSubmission"
+)({
+  id: Schema.String,
+  name: Schema.String,
+  email: EmailAddress,
+  message: Schema.String,
+  licenseKey: Schema.NullOr(LicenseKey),
+  deviceId: Schema.NullOr(DeviceId),
+  deviceName: Schema.NullOr(Schema.String),
+  deviceModel: Schema.NullOr(Schema.String),
+  osVersion: Schema.NullOr(Schema.String),
+  appVersion: Schema.NullOr(Schema.String),
+  isDemoMode: Schema.Boolean,
+  subscription: Schema.NullOr(LicenseSubscriptionInfo),
+  createdAt: Schema.String,
+  emailedAt: Schema.NullOr(Schema.String),
+  emailLastError: Schema.NullOr(Schema.String),
+}) {}
+
 export class AdminLicenseSummary extends Schema.Class<AdminLicenseSummary>(
   "AdminLicenseSummary"
 )({
@@ -275,4 +319,11 @@ export class AdminLicensesResponse extends Schema.Class<AdminLicensesResponse>(
   object: Schema.Literal("adminLicenses"),
   summary: AdminLicenseSummary,
   licenses: Schema.Array(AdminLicense),
+}) {}
+
+export class AdminFeedbackResponse extends Schema.Class<AdminFeedbackResponse>(
+  "AdminFeedbackResponse"
+)({
+  object: Schema.Literal("adminFeedback"),
+  feedback: Schema.Array(AdminFeedbackSubmission),
 }) {}

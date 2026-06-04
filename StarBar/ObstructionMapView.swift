@@ -1,5 +1,8 @@
 import SceneKit
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 struct ObstructionMapView: View {
     var map: StarBarObstructionMap
@@ -232,6 +235,7 @@ private struct CompassProjection {
     }
 }
 
+#if os(macOS)
 private struct ObstructionDomeSceneView: NSViewRepresentable {
     var map: StarBarObstructionMap
 
@@ -439,6 +443,7 @@ private struct ObstructionDomeSceneView: NSViewRepresentable {
         }
     }
 }
+#endif
 
 private struct ObstructionLegendItem: View {
     var label: String

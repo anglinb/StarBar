@@ -1,4 +1,5 @@
 import type {
+  AdminFeedbackResponse,
   AdminGrantLicenseRequest,
   AdminGrantLicenseResponse,
   AdminLicensesResponse,
@@ -40,6 +41,30 @@ export const fetchAdminLicenses = async () => {
   const data = (await response.json()) as AdminLicensesResponse
   if (data.object !== "adminLicenses" || !Array.isArray(data.licenses)) {
     throw new Error("Admin response was not recognized")
+  }
+
+  return data
+}
+
+export const fetchAdminFeedback = async () => {
+  const response = await fetch("/admin/feedback", {
+    credentials: "same-origin",
+    headers: {
+      accept: "application/json",
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error(
+      response.status === 401
+        ? "Authentication required"
+        : `Could not load feedback (${response.status})`
+    )
+  }
+
+  const data = (await response.json()) as AdminFeedbackResponse
+  if (data.object !== "adminFeedback" || !Array.isArray(data.feedback)) {
+    throw new Error("Admin feedback response was not recognized")
   }
 
   return data

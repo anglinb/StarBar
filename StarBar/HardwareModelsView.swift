@@ -1,5 +1,14 @@
 import SwiftUI
 import WebKit
+#if canImport(UIKit)
+import UIKit
+#endif
+
+#if os(macOS)
+typealias PlatformWebViewRepresentable = NSViewRepresentable
+#else
+typealias PlatformWebViewRepresentable = UIViewRepresentable
+#endif
 
 struct HardwareModelsScreen: View {
     var snapshot: StarlinkSnapshot
@@ -154,24 +163,48 @@ enum HardwareSceneMode: String, CaseIterable, Identifiable {
     }
 }
 
-struct HardwareModelViewer: NSViewRepresentable {
+struct HardwareModelViewer: PlatformWebViewRepresentable {
     var snapshot: StarlinkSnapshot
     var selectedModel: StarlinkHardwareModel
     var sceneMode: HardwareSceneMode
 
+    #if os(macOS)
     func makeNSView(context: Context) -> WKWebView {
+        makeWebView(context: context)
+    }
+
+    func updateNSView(_ webView: WKWebView, context: Context) {
+        updateWebView(webView, context: context)
+    }
+    #else
+    func makeUIView(context: Context) -> WKWebView {
+        makeWebView(context: context)
+    }
+
+    func updateUIView(_ webView: WKWebView, context: Context) {
+        updateWebView(webView, context: context)
+    }
+    #endif
+
+    private func makeWebView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         configuration.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
+        #if os(macOS)
         webView.setValue(false, forKey: "drawsBackground")
+        #else
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
+        #endif
         webView.navigationDelegate = context.coordinator
         webView.loadHTMLString(html, baseURL: Self.modelsDirectory)
         return webView
     }
 
-    func updateNSView(_ webView: WKWebView, context: Context) {
+    private func updateWebView(_ webView: WKWebView, context: Context) {
         let signature = [
             selectedModel.rawValue,
             sceneMode.rawValue,

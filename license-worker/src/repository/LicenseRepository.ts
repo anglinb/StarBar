@@ -6,6 +6,7 @@ import {
   LicenseUnavailable,
 } from "../api/errors"
 import type {
+  AdminFeedbackResponse,
   AdminLicensesResponse,
   DeviceId,
   EmailAddress,
@@ -86,6 +87,21 @@ interface GrantedLicenseParams {
   readonly licenseKey: LicenseKey
 }
 
+interface FeedbackSubmissionParams {
+  readonly id: string
+  readonly name: string
+  readonly email: EmailAddress
+  readonly message: string
+  readonly licenseKey?: LicenseKey
+  readonly deviceId?: DeviceId
+  readonly deviceName?: string
+  readonly deviceModel?: string
+  readonly osVersion?: string
+  readonly appVersion?: string
+  readonly isDemoMode: boolean
+  readonly subscription?: LicenseSubscriptionInfo
+}
+
 export interface RecoverableLicense {
   readonly email: EmailAddress
   readonly licenseKey: LicenseKey
@@ -94,6 +110,29 @@ export interface RecoverableLicense {
 interface RecoverableLicenseRow {
   readonly email: EmailAddress
   readonly license_key: LicenseKey
+}
+
+interface AdminFeedbackRow {
+  readonly id: string
+  readonly name: string
+  readonly email: EmailAddress
+  readonly message: string
+  readonly licenseKey: LicenseKey | null
+  readonly deviceId: DeviceId | null
+  readonly deviceName: string | null
+  readonly deviceModel: string | null
+  readonly osVersion: string | null
+  readonly appVersion: string | null
+  readonly appIsDemoMode: number
+  readonly subscriptionStatus: LicenseSubscriptionInfo["status"] | null
+  readonly subscriptionPlanName: string | null
+  readonly subscriptionPricing: string | null
+  readonly subscriptionNextRenewalAt: string | null
+  readonly subscriptionIsLifetime: number | null
+  readonly subscriptionManageAvailable: number | null
+  readonly createdAt: string
+  readonly emailedAt: string | null
+  readonly emailLastError: string | null
 }
 
 export class LicenseKeyCollision extends Data.TaggedError("LicenseKeyCollision")<{
@@ -170,6 +209,33 @@ const activationDeviceInfo = (activation: ActivationRow) => ({
   appVersion: activation.appVersion,
   activatedAt: activation.activatedAt,
   lastCheckedAt: activation.lastCheckedAt,
+})
+
+const feedbackSubmissionFromRow = (row: AdminFeedbackRow) => ({
+  id: row.id,
+  name: row.name,
+  email: row.email,
+  message: row.message,
+  licenseKey: row.licenseKey,
+  deviceId: row.deviceId,
+  deviceName: row.deviceName,
+  deviceModel: row.deviceModel,
+  osVersion: row.osVersion,
+  appVersion: row.appVersion,
+  isDemoMode: row.appIsDemoMode === 1,
+  subscription: row.subscriptionStatus
+    ? {
+        status: row.subscriptionStatus,
+        planName: row.subscriptionPlanName ?? "Unknown",
+        pricing: row.subscriptionPricing ?? "Unknown",
+        nextRenewalAt: row.subscriptionNextRenewalAt,
+        isLifetime: row.subscriptionIsLifetime === 1,
+        manageAvailable: row.subscriptionManageAvailable === 1,
+      }
+    : null,
+  createdAt: row.createdAt,
+  emailedAt: row.emailedAt,
+  emailLastError: row.emailLastError,
 })
 
 export class LicenseRepository extends Effect.Service<LicenseRepository>()(
@@ -387,6 +453,173 @@ export class LicenseRepository extends Effect.Service<LicenseRepository>()(
           summary,
           licenses,
         } satisfies AdminLicensesResponse
+      })
+
+      const createFeedbackSubmission = Effect.fn(
+        "LicenseRepository.createFeedbackSubmission"
+      )(function* (params: FeedbackSubmissionParams) {
+        yield* Effect.annotateCurrentSpan({
+          feedbackId: params.id,
+          licenseKey: params.licenseKey ?? "none",
+        })
+
+        const timestamp = nowIso()
+        yield* db
+          .run(
+            [
+              "INSERT INTO feedback_submissions",
+              "(",
+              "id, name, email, message, license_key, device_id, device_name, device_model,",
+              "os_version, app_version, app_is_demo_mode, subscription_status, subscription_plan_name,",
+              "subscription_pricing, subscription_next_renewal_at, subscription_is_lifetime,",
+              "subscription_manage_available, created_at",
+              ")",
+              "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            ].join(" "),
+            [
+              params.id,
+              params.name.trim(),
+              params.email,
+              params.message.trim(),
+              params.licenseKey ?? null,
+              params.deviceId ?? null,
+              valueOrNull(params.deviceName),
+              valueOrNull(params.deviceModel),
+              valueOrNull(params.osVersion),
+              valueOrNull(params.appVersion),
+              params.isDemoMode ? 1 : 0,
+              params.subscription?.status ?? null,
+              params.subscription?.planName ?? null,
+              params.subscription?.pricing ?? null,
+              params.subscription?.nextRenewalAt ?? null,
+              params.subscription ? (params.subscription.isLifetime ? 1 : 0) : null,
+              params.subscription ? (params.subscription.manageAvailable ? 1 : 0) : null,
+              timestamp,
+            ]
+          )
+          .pipe(
+            Effect.catchTag("DatabaseError", (e) =>
+              Effect.fail(
+                databaseFailure(
+                  "Failed to save feedback",
+                  "Could not save this StarBar feedback submission.",
+                  e
+                )
+              )
+            )
+          )
+
+        return {
+          id: params.id,
+          createdAt: timestamp,
+        }
+      })
+
+      const markFeedbackEmailed = Effect.fn("LicenseRepository.markFeedbackEmailed")(function* (
+        params: {
+          readonly id: string
+        }
+      ) {
+        const timestamp = nowIso()
+        yield* db
+          .run(
+            [
+              "UPDATE feedback_submissions",
+              "SET emailed_at = ?,",
+              "email_last_error = NULL",
+              "WHERE id = ?",
+            ].join(" "),
+            [timestamp, params.id]
+          )
+          .pipe(
+            Effect.catchTag("DatabaseError", (e) =>
+              Effect.fail(
+                databaseFailure(
+                  "Failed to record feedback email",
+                  "The feedback email was sent, but its delivery status could not be saved.",
+                  e
+                )
+              )
+            )
+          )
+
+        return timestamp
+      })
+
+      const markFeedbackEmailFailed = Effect.fn(
+        "LicenseRepository.markFeedbackEmailFailed"
+      )(function* (params: {
+        readonly id: string
+        readonly error: string
+      }) {
+        yield* db
+          .run(
+            [
+              "UPDATE feedback_submissions",
+              "SET email_last_error = ?",
+              "WHERE id = ?",
+            ].join(" "),
+            [params.error.slice(0, 1_000), params.id]
+          )
+          .pipe(
+            Effect.catchTag("DatabaseError", (e) =>
+              Effect.fail(
+                databaseFailure(
+                  "Failed to record feedback email failure",
+                  "The feedback email failed, and the failure status could not be saved.",
+                  e
+                )
+              )
+            )
+          )
+      })
+
+      const listAdminFeedback = Effect.fn("LicenseRepository.listAdminFeedback")(function* () {
+        const rows = yield* db
+          .all<AdminFeedbackRow>(
+            [
+              "SELECT",
+              "id,",
+              "name,",
+              "email,",
+              "message,",
+              "license_key AS licenseKey,",
+              "device_id AS deviceId,",
+              "device_name AS deviceName,",
+              "device_model AS deviceModel,",
+              "os_version AS osVersion,",
+              "app_version AS appVersion,",
+              "app_is_demo_mode AS appIsDemoMode,",
+              "subscription_status AS subscriptionStatus,",
+              "subscription_plan_name AS subscriptionPlanName,",
+              "subscription_pricing AS subscriptionPricing,",
+              "subscription_next_renewal_at AS subscriptionNextRenewalAt,",
+              "subscription_is_lifetime AS subscriptionIsLifetime,",
+              "subscription_manage_available AS subscriptionManageAvailable,",
+              "created_at AS createdAt,",
+              "emailed_at AS emailedAt,",
+              "email_last_error AS emailLastError",
+              "FROM feedback_submissions",
+              "ORDER BY created_at DESC",
+              "LIMIT 250",
+            ].join(" ")
+          )
+          .pipe(
+            Effect.catchTag("DatabaseError", (e) =>
+              Effect.fail(
+                databaseFailure(
+                  "Failed to load admin feedback",
+                  "Could not load StarBar feedback administration data.",
+                  e
+                )
+              )
+            )
+          )
+
+        return {
+          object: "adminFeedback" as const,
+          feedback: rows.map(feedbackSubmissionFromRow),
+        } satisfies AdminFeedbackResponse
       })
 
       const touchActivation = Effect.fn("LicenseRepository.touchActivation")(function* (
@@ -847,6 +1080,10 @@ export class LicenseRepository extends Effect.Service<LicenseRepository>()(
         findByStripeCheckoutSessionId,
         findActiveByEmail,
         listAdminLicenses,
+        createFeedbackSubmission,
+        markFeedbackEmailed,
+        markFeedbackEmailFailed,
+        listAdminFeedback,
         status,
         activate,
         transferActivation,
