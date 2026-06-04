@@ -1,4 +1,4 @@
-# Starbar Implementation Plan
+# StarBar Implementation Plan
 
 Date: 2026-05-24
 
@@ -35,9 +35,9 @@ Goal: build a local-first Mac menu bar diagnostic app that answers, in one click
 
 ### Runtime Components
 
-- `StarbarStore`
+- `StarBarStore`
   - Main-actor observable store consumed by SwiftUI screens and `StatusBarController`.
-  - Holds current `DishStatus`, `RouterStatus`, `RouterClient`, `RouterConfig`, `ObstructionMap`, `HistorySample`, `StarbarEvent`, and `LocalReachability` snapshots.
+  - Holds current `DishStatus`, `RouterStatus`, `RouterClient`, `RouterConfig`, `ObstructionMap`, `HistorySample`, `StarBarEvent`, and `LocalReachability` snapshots.
   - Owns user-facing state: selected screen, selected time range, stale/error banners, and last refresh timestamp.
 
 - `StarlinkTelemetryService`
@@ -59,7 +59,7 @@ Goal: build a local-first Mac menu bar diagnostic app that answers, in one click
 
 - `HistoryStore`
   - Local rolling cache under Application Support.
-  - Persists normalized samples/events beyond the dish's 900-sample rolling window so Starbar can show `15m`, `1h`, `6h`, and `12h` views.
+  - Persists normalized samples/events beyond the dish's 900-sample rolling window so StarBar can show `15m`, `1h`, `6h`, and `12h` views.
   - Store sanitized normalized records by default. Raw JSON capture should remain opt-in debug output and ignored by git.
 
 ### Polling Defaults
@@ -77,7 +77,7 @@ Goal: build a local-first Mac menu bar diagnostic app that answers, in one click
 
 Implementation:
 
-- Update `StatusBarController` to inject `StarbarStore` into `MenuBarView`.
+- Update `StatusBarController` to inject `StarBarStore` into `MenuBarView`.
 - Menu bar icon states:
   - green: online and healthy
   - yellow: obstructed, degraded, elevated latency, or recent outages
@@ -197,7 +197,7 @@ Implementation:
   - uptime/state
   - disablement/alert state
   - snow melt, sleep schedule, updates as placeholders unless available through approved read-only data
-- App Settings scene remains for Starbar preferences such as menu bar label mode, poll interval, and debug logging.
+- App Settings scene remains for StarBar preferences such as menu bar label mode, poll interval, and debug logging.
 
 Data mapping:
 
@@ -267,7 +267,7 @@ Acceptance:
 Suggested local command:
 
 ```sh
-STARBAR_LIVE_TESTS=1 xcodebuild test -project Starbar.xcodeproj -scheme Starbar -destination 'platform=macOS'
+STARBAR_LIVE_TESTS=1 xcodebuild test -project StarBar.xcodeproj -scheme StarBar -destination 'platform=macOS'
 ```
 
 ## Integration Milestones For Parent
@@ -275,7 +275,7 @@ STARBAR_LIVE_TESTS=1 xcodebuild test -project Starbar.xcodeproj -scheme Starbar 
 1. Create model and adapter protocols:
    - `StarlinkClient`
    - `TelemetrySnapshot`
-   - `DishStatus`, `RouterStatus`, `RouterClient`, `RouterConfig`, `ObstructionMap`, `HistorySample`, `StarbarEvent`
+   - `DishStatus`, `RouterStatus`, `RouterClient`, `RouterConfig`, `ObstructionMap`, `HistorySample`, `StarBarEvent`
 
 2. Add `GrpcurlStarlinkClient`:
    - six validated read-only calls
@@ -283,7 +283,7 @@ STARBAR_LIVE_TESTS=1 xcodebuild test -project Starbar.xcodeproj -scheme Starbar 
    - JSON DTO decoding
    - graceful missing-binary and unreachable-endpoint errors
 
-3. Add `StarbarStore` and polling:
+3. Add `StarBarStore` and polling:
    - partial snapshot updates
    - stale/error state
    - local reachability checks

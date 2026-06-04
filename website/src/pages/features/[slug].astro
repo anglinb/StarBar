@@ -1,0 +1,73 @@
+---
+import SeoArticle from "../../layouts/SeoArticle.astro";
+import {
+  breadcrumbJsonLd,
+  faqJsonLd,
+  type SeoPageBase,
+} from "../../data/seoPages";
+import { seoProductFeaturePages, type SeoProductFeaturePage } from "../../content/seo-product-feature-pages";
+
+export function getStaticPaths() {
+  return seoProductFeaturePages
+    .filter((page) => page.path.startsWith("/features/") && page.path !== "/features/")
+    .map((page) => ({
+      params: { slug: page.path.replace(/^\/features\//, "").replace(/\/$/, "") },
+      props: { sourcePage: page },
+    }));
+}
+
+interface Props {
+  sourcePage: SeoProductFeaturePage;
+}
+
+const { sourcePage } = Astro.props;
+const page = adaptPage(sourcePage);
+const breadcrumbs = [
+  { label: "Home", href: "/" },
+  { label: "Features", href: "/features/" },
+  { label: page.h1, href: page.path },
+];
+
+function adaptPage(source: SeoProductFeaturePage): SeoPageBase {
+  const isPower = source.path.includes("power-draw");
+  return {
+    kind: "feature",
+    path: source.path,
+    title: source.title,
+    description: source.description,
+    eyebrow: source.eyebrow,
+    h1: source.h1,
+    lede: source.lede,
+    primaryCta: source.primaryCtaText,
+    secondaryCta: "Get StarBar",
+    heroImage: source.screenshot,
+    signalTiles: isPower
+      ? [
+          { label: "Power", value: "21 W", detail: "terminal draw" },
+          { label: "Mini", value: "RV", detail: "battery-aware setup", tone: "success" },
+          { label: "Latency", value: "24 ms", detail: "nearby context" },
+          { label: "Events", value: "3", detail: "recent changes", tone: "warning" },
+        ]
+      : [
+          { label: "Latency", value: "21 ms", detail: "round trip", tone: "success" },
+          { label: "Ping", value: "93.4%", detail: "recent success", tone: "warning" },
+          { label: "Packet", value: "watch", detail: "stability pattern" },
+          { label: "Events", value: "3", detail: "recent interruptions", tone: "danger" },
+        ],
+    sections: source.sections.map((section) => ({
+      title: section.heading,
+      body: section.body,
+    })),
+    faq: source.faq,
+    relatedLinks: source.relatedLinks,
+    primaryQuery: source.primaryQuery,
+  };
+}
+
+const structuredData = [
+  breadcrumbJsonLd(breadcrumbs, Astro.site),
+  faqJsonLd(page.faq),
+];
+---
+
+<SeoArticle page={page} active="features" breadcrumbs={breadcrumbs} structuredData={structuredData} />

@@ -1,0 +1,447 @@
+---
+import Base from "../layouts/Base.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+
+const licenseApiBaseUrl =
+  import.meta.env.PUBLIC_LICENSE_API_BASE_URL ?? "https://license.starbar.app";
+const forgotLicenseEndpoint = new URL("/v1/forgot-license", licenseApiBaseUrl).toString();
+---
+
+<Base
+  title="Forgot license - StarBar"
+  description="Recover a StarBar license key by email for the native macOS Starlink telemetry menu bar app."
+>
+  <SiteHeader active="support" />
+
+  <main class="forgot-license">
+    <section class="forgot-license-inner">
+      <div class="forgot-copy">
+        <span class="eyebrow">License recovery</span>
+        <h1>Recover your StarBar license.</h1>
+        <p class="lede">
+          Enter the email used for purchase. If it has an active StarBar license,
+          the key will be sent there.
+        </p>
+      </div>
+
+      <form
+        class="recovery-form"
+        data-forgot-license-form
+        data-endpoint={forgotLicenseEndpoint}
+        novalidate
+      >
+        <div class="form-head">
+          <span class="section-label">Email lookup</span>
+          <h2>Send my key</h2>
+        </div>
+
+        <input
+          type="text"
+          name="company"
+          class="honeypot"
+          tabindex="-1"
+          autocomplete="off"
+          aria-hidden="true"
+        />
+
+        <label class="field" for="license-email">
+          <span>Email</span>
+          <input
+            id="license-email"
+            type="email"
+            name="email"
+            required
+            autocomplete="email"
+            inputmode="email"
+            placeholder="you@example.com"
+          />
+        </label>
+
+        <button type="submit" data-submit-button>
+          <span data-submit-label>Email my license</span>
+          <span data-submit-loading hidden>Sending...</span>
+        </button>
+
+        <p class="form-message" data-form-message aria-live="polite"></p>
+        <p class="fineprint">
+          License recovery only emails active keys. Refunded or revoked licenses
+          are not resent.
+        </p>
+      </form>
+
+      <div class="recovery-notes" aria-label="License recovery notes">
+        <span class="section-label">What happens next</span>
+        <ol>
+          <li>
+            <strong>Check the purchase email.</strong>
+            <span>The response stays the same even when no license is found.</span>
+          </li>
+          <li>
+            <strong>Open StarBar.</strong>
+            <span>Choose Enter License Key and paste the key from the email.</span>
+          </li>
+          <li>
+            <strong>Need a hand?</strong>
+            <span><a href="/support/">Contact support</a> and include your purchase email.</span>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <script is:inline>
+    (function () {
+      var form = document.querySelector("[data-forgot-license-form]");
+      if (!form) return;
+
+      var endpoint = form.getAttribute("data-endpoint");
+      var emailInput = form.querySelector('input[name="email"]');
+      var honeypot = form.querySelector('input[name="company"]');
+      var submitButton = form.querySelector("[data-submit-button]");
+      var submitLabel = form.querySelector("[data-submit-label]");
+      var submitLoading = form.querySelector("[data-submit-loading]");
+      var message = form.querySelector("[data-form-message]");
+
+      function setBusy(isBusy) {
+        if (submitButton) submitButton.disabled = isBusy;
+        if (submitLabel) submitLabel.hidden = isBusy;
+        if (submitLoading) submitLoading.hidden = !isBusy;
+        form.toggleAttribute("aria-busy", isBusy);
+      }
+
+      function setMessage(kind, text) {
+        if (!message) return;
+        message.textContent = text;
+        message.setAttribute("data-kind", kind);
+      }
+
+      function getErrorMessage(response) {
+        return response
+          .json()
+          .then(function (body) {
+            return body && typeof body.detail === "string"
+              ? body.detail
+              : "Could not send the recovery email. Please try again.";
+          })
+          .catch(function () {
+            return "Could not send the recovery email. Please try again.";
+          });
+      }
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!endpoint || !emailInput) return;
+
+        var email = emailInput.value.trim();
+        if (honeypot && honeypot.value) {
+          setMessage("success", "Check your inbox for the next step.");
+          return;
+        }
+
+        if (!email || !emailInput.checkValidity()) {
+          setMessage("error", "Enter a valid email address.");
+          emailInput.focus();
+          return;
+        }
+
+        setBusy(true);
+        setMessage("idle", "");
+
+        fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ email: email }),
+        })
+          .then(function (response) {
+            if (response.ok) return response.json();
+            return getErrorMessage(response).then(function (errorMessage) {
+              throw new Error(errorMessage);
+            });
+          })
+          .then(function () {
+            form.reset();
+            setMessage(
+              "success",
+              "Check that inbox. If there is an active StarBar license for this email, the key is on the way."
+            );
+          })
+          .catch(function (error) {
+            setMessage(
+              "error",
+              error && error.message
+                ? error.message
+                : "Could not send the recovery email. Please try again."
+            );
+          })
+          .finally(function () {
+            setBusy(false);
+          });
+      });
+    })();
+  </script>
+</Base>
+
+<style>
+  .forgot-license {
+    padding: clamp(46px, 8vw, 92px) var(--space-l);
+    background:
+      linear-gradient(rgba(244, 244, 241, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(244, 244, 241, 0.035) 1px, transparent 1px),
+      var(--bg);
+    background-size: 44px 44px, 44px 44px, auto;
+  }
+
+  .forgot-license-inner {
+    width: min(100%, var(--max));
+    min-height: clamp(560px, 70svh, 760px);
+    margin: 0 auto;
+    display: grid;
+    gap: clamp(34px, 6vw, 82px);
+    align-items: start;
+  }
+
+  @media (min-width: 900px) {
+    .forgot-license-inner {
+      grid-template-columns: minmax(0, 0.98fr) minmax(380px, 0.72fr);
+    }
+
+    .recovery-form {
+      grid-column: 2 / 3;
+      grid-row: 1 / 3;
+    }
+
+    .recovery-notes {
+      grid-column: 1 / 2;
+      grid-row: 2 / 3;
+    }
+  }
+
+  .forgot-copy {
+    max-width: 710px;
+  }
+
+  h1,
+  h2,
+  p {
+    margin-top: 0;
+  }
+
+  h1 {
+    margin: var(--space-s) 0 var(--space-l);
+    color: var(--ink);
+    font-size: 84px;
+    line-height: 0.9;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  h2 {
+    margin: var(--space-xs) 0 0;
+    color: var(--ink);
+    font-size: 38px;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+
+  .lede {
+    max-width: 56ch;
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 19px;
+    line-height: 1.62;
+  }
+
+  .recovery-notes {
+    margin-top: clamp(30px, 5vw, 54px);
+    padding-top: var(--space-l);
+    border-top: 1px solid var(--hairline);
+  }
+
+  .recovery-notes ol {
+    counter-reset: recovery;
+    display: grid;
+    gap: var(--space-m);
+    margin: var(--space-l) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .recovery-notes li {
+    counter-increment: recovery;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: var(--space-s);
+    align-items: start;
+  }
+
+  .recovery-notes li::before {
+    content: counter(recovery, decimal-leading-zero);
+    grid-row: 1 / 3;
+    min-height: 28px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-s);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1;
+    background: rgba(244, 244, 241, 0.04);
+  }
+
+  .recovery-notes strong,
+  .recovery-notes span {
+    grid-column: 2 / 3;
+    display: block;
+  }
+
+  .recovery-notes strong {
+    color: var(--ink);
+    line-height: 1.25;
+  }
+
+  .recovery-notes span {
+    margin-top: 3px;
+    color: var(--ink-2);
+  }
+
+  .recovery-notes a {
+    color: var(--ink);
+    border-bottom: 1px solid rgba(214, 141, 56, 0.58);
+  }
+
+  .recovery-form {
+    display: grid;
+    gap: var(--space-m);
+    padding: clamp(22px, 4vw, 34px);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background: rgba(17, 17, 17, 0.96);
+    box-shadow: var(--shadow-panel);
+  }
+
+  .form-head {
+    margin-bottom: var(--space-xs);
+  }
+
+  .honeypot {
+    display: none;
+  }
+
+  .field {
+    display: grid;
+    gap: var(--space-xs);
+  }
+
+  .field span {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  input {
+    width: 100%;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-m);
+    background: var(--bg);
+    color: var(--ink);
+    padding: 12px 13px;
+  }
+
+  input:focus {
+    outline: 2px solid rgba(214, 141, 56, 0.45);
+    outline-offset: 2px;
+    border-color: rgba(214, 141, 56, 0.7);
+  }
+
+  button {
+    min-height: 48px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-m);
+    background: var(--ink);
+    color: var(--black);
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 18px;
+    transition: transform 160ms ease, opacity 160ms ease;
+  }
+
+  button:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+
+  button:disabled {
+    cursor: wait;
+    opacity: 0.72;
+  }
+
+  .form-message {
+    min-height: 42px;
+    margin: 0;
+    border-radius: var(--radius-m);
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .form-message[data-kind="success"],
+  .form-message[data-kind="error"] {
+    padding: 11px 12px;
+    border: 1px solid var(--hairline);
+    background: rgba(244, 244, 241, 0.04);
+  }
+
+  .form-message[data-kind="success"] {
+    color: var(--success);
+    border-color: rgba(92, 207, 129, 0.32);
+  }
+
+  .form-message[data-kind="error"] {
+    color: var(--danger);
+    border-color: rgba(239, 85, 85, 0.34);
+  }
+
+  .fineprint {
+    margin: 0;
+    color: var(--ink-3);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 700px) {
+    .forgot-license {
+      padding-inline: var(--space-m);
+    }
+
+    h1 {
+      font-size: 54px;
+    }
+
+    h2 {
+      font-size: 32px;
+    }
+
+    .lede {
+      font-size: 17px;
+    }
+
+    .recovery-notes li {
+      grid-template-columns: 32px minmax(0, 1fr);
+    }
+  }
+
+  @media (min-width: 1200px) {
+    h1 {
+      font-size: 96px;
+    }
+
+    .lede {
+      font-size: 20px;
+    }
+  }
+</style>

@@ -1,0 +1,244 @@
+---
+export interface Props {
+  active?: "starbar" | "features" | "resources" | "purchase" | "support" | "none";
+}
+
+const { active = "starbar" } = Astro.props;
+const DOWNLOAD_URL = "/api/download/latest";
+---
+
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="site-brand" href="/" aria-label="StarBar home">
+      <span class="brand-mark site-brand-mark" aria-hidden="true"></span>
+      <span>StarBar</span>
+    </a>
+
+    <nav class="site-product-nav" aria-label="Primary">
+      <a class:list={{ "is-active": active === "starbar" || active === "purchase" }} href="/" aria-current={active === "starbar" ? "page" : undefined}>StarBar</a>
+      <a class:list={{ "is-active": active === "features" }} href="/features/" aria-current={active === "features" ? "page" : undefined}>Features</a>
+      <a class:list={{ "is-active": active === "resources" }} href="/resources/" aria-current={active === "resources" ? "page" : undefined}>Resources</a>
+      <a class:list={{ "is-active": active === "support" }} href="/support/" aria-current={active === "support" ? "page" : undefined}>Support</a>
+    </nav>
+
+    <div class="site-actions">
+      <a
+        class="site-action site-action-outline"
+        href={DOWNLOAD_URL}
+        data-analytics-event="downloadButton_click"
+        data-analytics-param-cta-location="site_header"
+      >
+        Download
+      </a>
+      <a
+        class:list={{ "site-action": true, "site-action-primary": true, "is-current": active === "purchase" }}
+        href="/purchase/"
+        aria-current={active === "purchase" ? "page" : undefined}
+        data-analytics-event="purchaseButton_click"
+        data-analytics-param-cta-location="site_header"
+      >
+        Get StarBar
+      </a>
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(5, 5, 5, 0.94);
+    border-bottom: 1px solid var(--hairline);
+    backdrop-filter: blur(18px) saturate(150%);
+  }
+
+  .site-header-inner {
+    min-height: 104px;
+    width: 100%;
+    padding: 0 clamp(22px, 3vw, 44px);
+    display: grid;
+    grid-template-columns: minmax(190px, 1fr) auto minmax(260px, 1fr);
+    align-items: center;
+    gap: clamp(22px, 4vw, 74px);
+  }
+
+  .site-brand {
+    width: max-content;
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    color: var(--ink);
+    font-size: clamp(24px, 1.7vw, 28px);
+    line-height: 1;
+    font-weight: 700;
+  }
+
+  .site-brand:hover {
+    color: var(--ink);
+  }
+
+  .site-brand-mark {
+    width: 54px;
+    height: 54px;
+    border-radius: 12px;
+  }
+
+  .site-product-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(30px, 4.6vw, 72px);
+    white-space: nowrap;
+  }
+
+  .site-product-nav a {
+    color: rgba(244, 244, 241, 0.38);
+    font-size: clamp(18px, 1.45vw, 24px);
+    line-height: 1;
+    font-weight: 700;
+    transition: color 160ms ease, transform 160ms ease;
+  }
+
+  .site-product-nav a:hover,
+  .site-product-nav a.is-active {
+    color: var(--ink);
+  }
+
+  .site-product-nav a:hover {
+    transform: translateY(-1px);
+  }
+
+  .site-actions {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-s);
+  }
+
+  .site-action {
+    min-height: 58px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-pill);
+    padding: 0 clamp(22px, 2.1vw, 30px);
+    font-size: clamp(17px, 1.35vw, 22px);
+    line-height: 1;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, color 160ms ease;
+  }
+
+  .site-action:hover {
+    transform: translateY(-1px);
+  }
+
+  .site-action-outline {
+    color: var(--ink);
+    border: 1px solid rgba(244, 244, 241, 0.2);
+    background: rgba(244, 244, 241, 0.025);
+    box-shadow: inset 0 0 0 1px rgba(244, 244, 241, 0.035);
+  }
+
+  .site-action-outline:hover,
+  .site-action-outline.is-current {
+    border-color: rgba(244, 244, 241, 0.34);
+    background: rgba(244, 244, 241, 0.065);
+  }
+
+  .site-action-primary {
+    color: var(--black);
+    border: 1px solid var(--ink);
+    background: var(--ink);
+  }
+
+  .site-action-primary:hover,
+  .site-action-primary.is-current {
+    color: var(--black);
+    background: var(--white);
+  }
+
+  @media (max-width: 1060px) {
+    .site-header-inner {
+      min-height: auto;
+      padding-block: 16px;
+      grid-template-columns: 1fr auto;
+      gap: 14px var(--space-l);
+    }
+
+    .site-product-nav {
+      grid-column: 1 / -1;
+      order: 3;
+      justify-content: flex-start;
+      gap: var(--space-l);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .site-product-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .site-actions {
+      gap: var(--space-xs);
+    }
+
+    .site-action {
+      min-height: 46px;
+      padding: 0 18px;
+      font-size: 16px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .site-header-inner {
+      grid-template-columns: 1fr;
+      padding: 14px var(--space-l);
+      min-width: 0;
+    }
+
+    .site-brand {
+      max-width: 100%;
+      min-width: 0;
+      font-size: 20px;
+    }
+
+    .site-brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+    }
+
+    .site-product-nav {
+      width: 100%;
+      min-width: 0;
+      order: 2;
+      gap: var(--space-m);
+    }
+
+    .site-product-nav a {
+      font-size: 15px;
+    }
+
+    .site-actions {
+      width: 100%;
+      min-width: 0;
+      justify-self: stretch;
+      order: 3;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .site-action {
+      width: 100%;
+      min-width: 0;
+      min-height: 46px;
+      padding: 0 12px;
+      font-size: 15px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+</style>

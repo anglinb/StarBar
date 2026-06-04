@@ -1,0 +1,457 @@
+---
+export interface Props {
+  title: string;
+  description?: string;
+  ogImage?: string;
+  ogType?: "website" | "article";
+  ogImageAlt?: string;
+  structuredData?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const {
+  title,
+  description = "StarBar is a native macOS menu bar app for Starlink telemetry: latency, ping success, throughput, power draw, outages, obstructions, hardware, and local network diagnostics.",
+  ogImage = "/og-image.svg",
+  ogType = "website",
+  ogImageAlt = "StarBar, a native macOS menu bar app for Starlink telemetry.",
+  structuredData,
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site ?? "https://starbar.app").toString();
+const DOWNLOAD_URL = "/api/download/latest";
+const structuredDataItems = structuredData
+  ? Array.isArray(structuredData)
+    ? structuredData
+    : [structuredData]
+  : [];
+const GOOGLE_ANALYTICS_ID = "G-CYP3Z89REP";
+const googleAnalyticsScriptSource = `https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ANALYTICS_ID}`;
+const googleAnalyticsSetup = `
+window.dataLayer = window.dataLayer || [];
+window.gtag = function gtag() {
+  window.dataLayer.push(arguments);
+};
+window.gtag("js", new Date());
+window.gtag("config", ${JSON.stringify(GOOGLE_ANALYTICS_ID)});
+`;
+const googleAnalyticsLoader = `
+(function () {
+  var scriptSource = ${JSON.stringify(googleAnalyticsScriptSource)};
+
+  function loadGoogleAnalytics() {
+    if (document.querySelector('script[src="' + scriptSource + '"]')) return;
+
+    var script = document.createElement("script");
+    script.async = true;
+    script.src = scriptSource;
+    document.head.appendChild(script);
+  }
+
+  function scheduleGoogleAnalytics() {
+    window.setTimeout(function () {
+      if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(loadGoogleAnalytics, { timeout: 2000 });
+      } else {
+        loadGoogleAnalytics();
+      }
+    }, 3000);
+  }
+
+  if (document.readyState === "complete") {
+    scheduleGoogleAnalytics();
+  } else {
+    window.addEventListener("load", scheduleGoogleAnalytics, { once: true });
+  }
+})();
+`;
+const analyticsEventHelpers = `
+(function () {
+  function track(eventName, params) {
+    if (!eventName || eventName.indexOf("_") === -1) return;
+    if (typeof window.gtag === "function") {
+      window.gtag("event", eventName, params || {});
+    }
+  }
+
+  window.starBarTrack = track;
+
+  document.addEventListener("click", function (event) {
+    var target = event.target && event.target.closest
+      ? event.target.closest("[data-analytics-event]")
+      : null;
+    if (!target) return;
+
+    var params = {};
+    Array.prototype.forEach.call(target.attributes, function (attribute) {
+      if (!attribute.name || attribute.name.indexOf("data-analytics-param-") !== 0) return;
+      var key = attribute.name.replace("data-analytics-param-", "").replace(/-([a-z])/g, function (_, letter) {
+        return letter.toUpperCase();
+      });
+      params[key] = attribute.value;
+    });
+
+    track(target.getAttribute("data-analytics-event"), params);
+  });
+
+  document.addEventListener("toggle", function (event) {
+    var target = event.target;
+    if (!target || target.tagName !== "DETAILS" || !target.open) return;
+    var eventName = target.getAttribute("data-analytics-open-event");
+    if (!eventName) return;
+    track(eventName, {
+      question: target.getAttribute("data-analytics-question") || "",
+      pagePath: window.location.pathname
+    });
+  }, true);
+})();
+`;
+const enableGoogleAnalytics = import.meta.env.PROD;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#050505" />
+    <meta name="color-scheme" content="dark" />
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+
+    <link rel="preload" href="/fonts/NeoDIN-Bold.otf" as="font" type="font/otf" crossorigin />
+    <link rel="preload" href="/fonts/NeoDIN-Regular.otf" as="font" type="font/otf" crossorigin />
+
+    <link rel="icon" type="image/png" sizes="32x32" href="/starbar-logo-32.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/starbar-logo-512.png" />
+    <link rel="apple-touch-icon" href="/starbar-logo-256.png" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL(ogImage, Astro.site ?? "https://starbar.app").toString()} />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="StarBar" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={new URL(ogImage, Astro.site ?? "https://starbar.app").toString()} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
+
+    {
+      structuredDataItems.map((item) => (
+        <script type="application/ld+json" set:html={JSON.stringify(item)} />
+      ))
+    }
+
+    {
+      enableGoogleAnalytics && (
+        <>
+          <script is:inline set:html={googleAnalyticsSetup} />
+          <script is:inline set:html={googleAnalyticsLoader} />
+        </>
+      )
+    }
+
+    <slot name="head" />
+  </head>
+
+  <body>
+    <slot />
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <a class="footer-brand" href="/" aria-label="StarBar home">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>StarBar</span>
+        </a>
+
+        <nav class="footer-links" aria-label="Footer">
+          <a href="/">Home</a>
+          <a href="/starlink-app-for-mac/">Starlink app for Mac</a>
+          <a href="/features/">Features</a>
+          <a href="/resources/">Resources</a>
+          <a href="/purchase/">Get StarBar</a>
+          <a href={DOWNLOAD_URL}>Download</a>
+          <a href="/forgot-license/">Forgot license</a>
+          <a href="/support/">Support</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/terms/">Terms</a>
+        </nav>
+
+        <p class="footer-copy">
+          &copy; {new Date().getFullYear()} Latch Creative Studios, LLC.
+        </p>
+      </div>
+    </footer>
+
+    <script is:inline set:html={analyticsEventHelpers} />
+
+    <style is:global>
+      @font-face {
+        font-family: "NeoDIN";
+        src: url("/fonts/NeoDIN-Regular.otf") format("opentype");
+        font-weight: 400;
+        font-display: swap;
+      }
+
+      @font-face {
+        font-family: "NeoDIN";
+        src: url("/fonts/NeoDIN-Bold.otf") format("opentype");
+        font-weight: 700;
+        font-display: swap;
+      }
+
+      @font-face {
+        font-family: "StarBar Mono";
+        src: url("/fonts/RobotoMono.ttf") format("truetype");
+        font-weight: 400 700;
+        font-display: swap;
+      }
+
+      :root {
+        --bg: #050505;
+        --bg-soft: #090909;
+        --surface: #111111;
+        --surface-2: #181818;
+        --surface-3: #202020;
+        --ink: #f4f4f1;
+        --ink-2: rgba(244, 244, 241, 0.66);
+        --ink-3: rgba(244, 244, 241, 0.42);
+        --hairline: rgba(244, 244, 241, 0.1);
+        --hairline-strong: rgba(244, 244, 241, 0.18);
+        --accent: #d68d38;
+        --success: #5ccf81;
+        --danger: #ef5555;
+        --warning: #d68d38;
+        --black: #050505;
+        --white: #f4f4f1;
+        --radius-s: 6px;
+        --radius-m: 8px;
+        --radius-l: 12px;
+        --radius-pill: 999px;
+        --space-2xs: 4px;
+        --space-xs: 8px;
+        --space-s: 12px;
+        --space-m: 16px;
+        --space-l: 24px;
+        --space-xl: 36px;
+        --space-2xl: 56px;
+        --space-3xl: 88px;
+        --shadow-panel: 0 22px 70px rgba(0, 0, 0, 0.45);
+        --max: 1180px;
+        font-synthesis: none;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        overflow-x: clip;
+        background: var(--bg);
+      }
+
+      body {
+        color: var(--ink);
+        font-family: "NeoDIN", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+        font-size: 16px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      a:hover {
+        color: var(--white);
+      }
+
+      img {
+        display: block;
+        max-width: 100%;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+
+      ::selection {
+        color: var(--black);
+        background: var(--white);
+      }
+
+      .brand-mark {
+        width: 26px;
+        height: 26px;
+        flex: 0 0 auto;
+        border-radius: var(--radius-s);
+        display: inline-block;
+        background: url("/starbar-logo-64.png") center / contain no-repeat;
+        background-image: image-set(
+          url("/starbar-logo-64.webp") type("image/webp") 1x,
+          url("/starbar-logo-64.png") type("image/png") 1x,
+          url("/starbar-logo-128.webp") type("image/webp") 2x,
+          url("/starbar-logo-128.png") type("image/png") 2x
+        );
+      }
+
+      .brand-mark::after {
+        content: none;
+      }
+
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (min-width: 760px) {
+        .mono {
+          font-family: "StarBar Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+      }
+
+      .eyebrow {
+        color: var(--ink-2);
+        font-size: 11px;
+        line-height: 1;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        font-weight: 700;
+      }
+
+      .section-label {
+        color: var(--ink-3);
+        font-size: 12px;
+        line-height: 1;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 700;
+      }
+
+      .site-button {
+        appearance: none;
+        min-height: 48px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius-m);
+        padding: 0 18px;
+        color: var(--ink);
+        border: 1px solid var(--hairline-strong);
+        background: rgba(244, 244, 241, 0.04);
+        font: inherit;
+        font-weight: 700;
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+        transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, color 160ms ease;
+      }
+
+      .site-button:hover {
+        color: var(--ink);
+        border-color: rgba(244, 244, 241, 0.34);
+        background: rgba(244, 244, 241, 0.07);
+        transform: translateY(-2px);
+      }
+
+      .site-button-primary {
+        color: var(--black);
+        border-color: var(--ink);
+        background: var(--ink);
+      }
+
+      .site-button-primary:hover {
+        color: var(--black);
+        border-color: var(--white);
+        background: var(--white);
+      }
+
+      .site-footer {
+        border-top: 1px solid var(--hairline);
+        background: #070707;
+      }
+
+      .footer-inner {
+        max-width: var(--max);
+        margin: 0 auto;
+        padding: var(--space-xl) var(--space-l);
+        display: grid;
+        gap: var(--space-l);
+      }
+
+      .footer-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        width: max-content;
+        color: var(--ink);
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px var(--space-l);
+      }
+
+      .footer-links a {
+        color: var(--ink-2);
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-size: 14px;
+      }
+
+      .footer-links a:hover {
+        color: var(--ink);
+      }
+
+      .footer-copy {
+        margin: 0;
+        color: var(--ink-3);
+        font-size: 13px;
+      }
+
+      @media (min-width: 760px) {
+        .footer-inner {
+          grid-template-columns: 1fr auto;
+          align-items: end;
+        }
+
+        .footer-copy {
+          grid-column: 1 / -1;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </body>
+</html>

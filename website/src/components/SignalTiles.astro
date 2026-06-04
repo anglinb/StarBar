@@ -1,0 +1,79 @@
+---
+export interface SignalTile {
+  label: string;
+  value: string;
+  detail: string;
+  tone?: "default" | "success" | "warning" | "danger";
+}
+
+export interface Props {
+  tiles: SignalTile[];
+}
+
+const { tiles } = Astro.props;
+---
+
+<div class="signal-tiles">
+  {tiles.map((tile) => (
+    <div class:list={["signal-tile", tile.tone ? `signal-tile-${tile.tone}` : ""]}>
+      <span>{tile.label}</span>
+      <strong class="mono">{tile.value}</strong>
+      <small>{tile.detail}</small>
+    </div>
+  ))}
+</div>
+
+<style>
+  .signal-tiles {
+    display: grid;
+    gap: var(--space-s);
+  }
+
+  @media (min-width: 620px) {
+    .signal-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .signal-tile {
+    min-height: 142px;
+    padding: var(--space-m);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background:
+      linear-gradient(180deg, rgba(244, 244, 241, 0.045), transparent 72%),
+      var(--surface);
+  }
+
+  .signal-tile span,
+  .signal-tile small {
+    display: block;
+    color: var(--ink-3);
+    font-size: 12px;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+
+  .signal-tile strong {
+    display: block;
+    margin: var(--space-l) 0 var(--space-s);
+    color: var(--ink);
+    font-size: clamp(28px, 4vw, 46px);
+    line-height: 0.9;
+    letter-spacing: 0;
+  }
+
+  .signal-tile-success strong {
+    color: var(--success);
+  }
+
+  .signal-tile-warning strong {
+    color: var(--warning);
+  }
+
+  .signal-tile-danger strong {
+    color: var(--danger);
+  }
+</style>

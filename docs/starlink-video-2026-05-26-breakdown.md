@@ -43,7 +43,7 @@ The APK is an APKM bundle containing `base.apk`, a React Native bundle at `asset
 
 ## Parity Comparison
 
-Already present in Starbar before this pass:
+Already present in StarBar before this pass:
 
 - Menu bar telemetry and diagnostic popover.
 - Home obstruction alert, assistant/search visual, and key navigation.
@@ -71,4 +71,4 @@ Remaining parity gaps:
 - Starlink account/cloud integration for live subscription plan and support account state.
 - Write/control actions remain intentionally disabled: reboot, factory reset, bypass mode, DNS changes, snow melt, sleep schedule, and obstruction-map reset.
 - Device pause/rename and deeper per-device event history are not implemented.
-- Full Starlink assistant/search is not implemented; Starbar currently keeps the visual entry point only.
+- Full Starlink assistant/search is not implemented; StarBar currently keeps the visual entry point only.

@@ -1,4 +1,4 @@
-# Starbar Starlink Menu Bar Parity Plan
+# StarBar Starlink Menu Bar Parity Plan
 
 Date: 2026-05-24
 
@@ -10,7 +10,7 @@ This plan is based on the supplied recording:
 
 I sampled the 56.6 second recording at 1 frame per second with `ffmpeg`, reviewed contact sheets, and inspected key frames at full size. The app in the recording is the Starlink iOS app connected to a Starlink Mini named `SL-1312787-89732-83`, showing an obstructed state.
 
-The goal for Starbar is not to recreate a phone app inside a popover. The goal is a Mac menu bar tool optimized for: "I am working on my Mac, connected through Starlink, and something feels wrong. What is wrong, how bad is it, and what should I check next?"
+The goal for StarBar is not to recreate a phone app inside a popover. The goal is a Mac menu bar tool optimized for: "I am working on my Mac, connected through Starlink, and something feels wrong. What is wrong, how bad is it, and what should I check next?"
 
 ## Local Fetch Feasibility
 
@@ -41,7 +41,7 @@ References:
 
 ## Product Shape
 
-Starbar should have three layers:
+StarBar should have three layers:
 
 1. Menu bar item
    - Tiny always-on status: online/degraded/offline.
@@ -788,9 +788,9 @@ Goal: verify fetches before UI expansion.
 
 Acceptance criteria:
 
-- Starbar can show current dish status.
-- Starbar can show 15 minutes of ping/latency/throughput/power history.
-- Starbar can list connected devices or clearly report router-client fetch unavailable.
+- StarBar can show current dish status.
+- StarBar can show 15 minutes of ping/latency/throughput/power history.
+- StarBar can list connected devices or clearly report router-client fetch unavailable.
 
 ### Phase 2: P0 Menu Bar Diagnostics
 
@@ -823,7 +823,7 @@ Goal: close parity on diagnostic screens.
 
 Acceptance criteria:
 
-- Starbar covers all read-only diagnostic views seen in the recording.
+- StarBar covers all read-only diagnostic views seen in the recording.
 - Obstruction events and obstruction map are cross-linked.
 
 ### Phase 4: P2 Controls and Settings
@@ -848,9 +848,9 @@ Acceptance criteria:
 
 - Which exact local gRPC schemas are exposed by this firmware on `192.168.100.1:9200` and `192.168.1.1:9000`?
 - Are router device details available on `9000`, `9001`, or `9005` for this specific Starlink Mini setup?
-- Should Starbar store router-native speed test result history?
+- Should StarBar store router-native speed test result history?
 - Is subscription plan available locally, or only through authenticated cloud APIs?
-- Which control actions should Starbar support, and which should remain read-only?
+- Which control actions should StarBar support, and which should remain read-only?
 - Should the menu bar label default to latency, ping success, or current status reason?
 
 ## Suggested First Build Slice

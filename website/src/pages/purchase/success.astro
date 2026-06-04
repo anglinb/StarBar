@@ -1,0 +1,470 @@
+---
+import Base from "../../layouts/Base.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+
+const DOWNLOAD_URL = "/api/download/latest";
+const SUPPORT_URL = "/support/";
+const licenseApiBaseUrl =
+  import.meta.env.PUBLIC_LICENSE_API_BASE_URL ?? "https://license.starbar.app";
+const postPurchaseEndpoint = new URL("/v1/post-purchase", licenseApiBaseUrl).toString();
+---
+
+<Base
+  title="StarBar purchase complete"
+  description="Complete your StarBar purchase and recover your license key."
+>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex" />
+  </Fragment>
+
+  <SiteHeader active="purchase" />
+
+  <main class="purchase-success" data-purchase-success data-endpoint={postPurchaseEndpoint}>
+    <section class="success-inner">
+      <div class="success-copy">
+        <span class="eyebrow" data-status-kicker>Completing purchase</span>
+        <h1 data-status-title>Finalizing your StarBar license.</h1>
+        <p class="lede" data-status-copy>
+          We are confirming your Stripe Checkout session, creating your license,
+          and sending it to the purchase email.
+        </p>
+        <div class="license-result hero-license-result" data-license-result hidden>
+          <span class="mono">LICENSE KEY</span>
+          <div class="license-row">
+            <code data-license-key></code>
+            <button class="copy-license-button" type="button" data-copy-license>Copy</button>
+          </div>
+          <small class="copy-feedback" data-copy-feedback role="status" aria-live="polite"></small>
+          <small data-license-email></small>
+        </div>
+      </div>
+
+      <div class="success-card" aria-live="polite">
+        <span class="section-label" data-card-label>License status</span>
+        <div class="status-pulse" aria-hidden="true" data-status-pulse></div>
+        <h2 data-card-title>Working on it...</h2>
+        <p data-card-copy>
+          This usually takes a few seconds. Keep this page open until the
+          license is ready.
+        </p>
+
+        <div class="success-actions">
+          <a class="button button-primary" href={DOWNLOAD_URL}>Download StarBar</a>
+          <a class="button button-secondary" href={SUPPORT_URL}>Contact support</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script is:inline>
+    (function () {
+      var root = document.querySelector("[data-purchase-success]");
+      if (!root) return;
+
+      var endpoint = root.getAttribute("data-endpoint");
+      var sessionId = new URLSearchParams(window.location.search).get("session_id");
+      var statusKicker = root.querySelector("[data-status-kicker]");
+      var statusTitle = root.querySelector("[data-status-title]");
+      var statusCopy = root.querySelector("[data-status-copy]");
+      var cardLabel = root.querySelector("[data-card-label]");
+      var cardTitle = root.querySelector("[data-card-title]");
+      var cardCopy = root.querySelector("[data-card-copy]");
+      var pulse = root.querySelector("[data-status-pulse]");
+      var result = root.querySelector("[data-license-result]");
+      var licenseKey = root.querySelector("[data-license-key]");
+      var licenseEmail = root.querySelector("[data-license-email]");
+      var copyButton = root.querySelector("[data-copy-license]");
+      var copyFeedback = root.querySelector("[data-copy-feedback]");
+
+      function setText(node, text) {
+        if (node) node.textContent = text;
+      }
+
+      function setState(kind, title, copy) {
+        root.setAttribute("data-state", kind);
+        if (pulse) pulse.setAttribute("data-kind", kind);
+        setText(cardTitle, title);
+        setText(cardCopy, copy);
+      }
+
+      function getErrorMessage(response) {
+        return response
+          .json()
+          .then(function (body) {
+            return body && typeof body.detail === "string"
+              ? body.detail
+              : "Could not complete license fulfillment. Please contact support.";
+          })
+          .catch(function () {
+            return "Could not complete license fulfillment. Please contact support.";
+          });
+      }
+
+      function setCopied() {
+        if (!copyButton) return;
+        copyButton.textContent = "Copied";
+        copyButton.setAttribute("aria-label", "License key copied");
+        if (result) result.setAttribute("data-copied", "true");
+        setText(copyFeedback, "Copied to clipboard.");
+        window.setTimeout(function () {
+          copyButton.textContent = "Copy";
+          copyButton.removeAttribute("aria-label");
+          if (result) result.removeAttribute("data-copied");
+          setText(copyFeedback, "");
+        }, 1600);
+      }
+
+      function fallbackCopy(value) {
+        var field = document.createElement("textarea");
+        field.value = value;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.left = "-9999px";
+        document.body.appendChild(field);
+        field.select();
+        document.execCommand("copy");
+        document.body.removeChild(field);
+      }
+
+      if (copyButton) {
+        copyButton.addEventListener("click", function () {
+          var value = licenseKey && licenseKey.textContent ? licenseKey.textContent.trim() : "";
+          if (!value) return;
+
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(value).then(setCopied).catch(function () {
+              fallbackCopy(value);
+              setCopied();
+            });
+            return;
+          }
+
+          fallbackCopy(value);
+          setCopied();
+        });
+      }
+
+      if (!sessionId) {
+        setText(statusKicker, "Missing session");
+        setText(statusTitle, "We could not find a checkout session.");
+        setText(
+          statusCopy,
+          "Open this page from the Stripe Checkout redirect, or contact support if you completed payment."
+        );
+        setState(
+          "error",
+          "Missing Stripe session",
+          "The purchase link did not include a Checkout session id."
+        );
+        return;
+      }
+
+      fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ stripeCheckoutSessionId: sessionId }),
+      })
+        .then(function (response) {
+          if (response.ok) return response.json();
+          return getErrorMessage(response).then(function (errorMessage) {
+            throw new Error(errorMessage);
+          });
+        })
+        .then(function (body) {
+          var emailSent = body && body.emailSent === true;
+          setText(statusKicker, "Purchase complete");
+          setText(statusTitle, "Your StarBar license is ready.");
+          setText(
+            statusCopy,
+            emailSent
+              ? "A copy has been sent to your purchase email. Save this key for StarBar activation."
+              : "The license is ready, but the activation email could not be sent automatically. Save this key for StarBar activation."
+          );
+          setText(cardLabel, "Ready");
+          setState(
+            "success",
+            body && body.alreadyProcessed ? "License already created" : "License created",
+            emailSent
+              ? "Open StarBar, choose Enter License Key, and paste the key below."
+              : "Copy this key now. You can also use the forgot license flow later with your purchase email."
+          );
+
+          if (result) result.hidden = false;
+          setText(licenseKey, body && body.licenseKey ? body.licenseKey : "");
+          setText(
+            licenseEmail,
+            body && body.email
+              ? emailSent
+                ? "Sent to " + body.email
+                : "Email not sent automatically for " + body.email
+              : emailSent
+                ? "Sent to your purchase email."
+                : "Email not sent automatically."
+          );
+        })
+        .catch(function (error) {
+          setText(statusKicker, "Needs attention");
+          setText(statusTitle, "We could not finish the license automatically.");
+          setText(
+            statusCopy,
+            "Your payment may still be complete. Contact support and include this checkout session id."
+          );
+          setText(cardLabel, "Fulfillment error");
+          setState(
+            "error",
+            "Could not create the license",
+            error && error.message
+              ? error.message
+              : "Please contact support and include your checkout session id."
+          );
+        });
+    })();
+  </script>
+</Base>
+
+<style>
+  .purchase-success {
+    min-height: calc(100svh - 68px);
+    padding: clamp(44px, 8vw, 96px) var(--space-l);
+    background:
+      linear-gradient(rgba(244, 244, 241, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(244, 244, 241, 0.04) 1px, transparent 1px),
+      linear-gradient(180deg, #0b0b0b 0%, var(--bg) 100%);
+    background-size: 46px 46px, 46px 46px, auto;
+  }
+
+  .success-inner {
+    width: min(100%, var(--max));
+    margin: 0 auto;
+    display: grid;
+    gap: clamp(34px, 6vw, 74px);
+    align-items: start;
+  }
+
+  @media (min-width: 900px) {
+    .success-inner {
+      grid-template-columns: minmax(0, 1fr) minmax(380px, 0.62fr);
+    }
+  }
+
+  .success-copy {
+    max-width: 720px;
+  }
+
+  h1,
+  h2,
+  p {
+    margin-top: 0;
+  }
+
+  h1 {
+    margin: var(--space-m) 0 var(--space-l);
+    color: var(--ink);
+    font-size: clamp(48px, 7vw, 92px);
+    line-height: 0.92;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  h2 {
+    margin: var(--space-m) 0 var(--space-s);
+    color: var(--ink);
+    font-size: 34px;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+
+  .lede {
+    max-width: 58ch;
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 19px;
+    line-height: 1.62;
+  }
+
+  .success-card {
+    display: grid;
+    gap: var(--space-m);
+    padding: clamp(22px, 3vw, 34px);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-l);
+    background:
+      linear-gradient(180deg, rgba(244, 244, 241, 0.07), rgba(244, 244, 241, 0)),
+      var(--surface);
+    box-shadow: var(--shadow-panel);
+  }
+
+  .status-pulse {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 1px solid var(--hairline-strong);
+    background: var(--warning);
+    box-shadow: 0 0 0 8px rgba(214, 141, 56, 0.12);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+
+  .status-pulse[data-kind="success"] {
+    background: var(--success);
+    box-shadow: 0 0 0 8px rgba(92, 207, 129, 0.12);
+    animation: none;
+  }
+
+  .status-pulse[data-kind="error"] {
+    background: var(--danger);
+    box-shadow: 0 0 0 8px rgba(239, 85, 85, 0.12);
+    animation: none;
+  }
+
+  @keyframes pulse {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    50% {
+      transform: scale(0.92);
+      opacity: 0.75;
+    }
+  }
+
+  .success-card p {
+    margin: 0;
+    color: var(--ink-2);
+    line-height: 1.58;
+  }
+
+  .license-result {
+    display: grid;
+    gap: 12px;
+    max-width: 100%;
+    min-width: 0;
+    padding: var(--space-m);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-m);
+    background: rgba(244, 244, 241, 0.04);
+    transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+  }
+
+  .license-result[data-copied="true"] {
+    border-color: rgba(92, 207, 129, 0.72);
+    background: rgba(92, 207, 129, 0.1);
+    box-shadow: 0 0 0 3px rgba(92, 207, 129, 0.16);
+  }
+
+  .hero-license-result {
+    max-width: 720px;
+    margin-top: var(--space-l);
+  }
+
+  .license-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .license-result span,
+  .license-result small {
+    color: var(--ink-3);
+    font-size: 12px;
+  }
+
+  .license-result .copy-feedback {
+    min-height: 18px;
+    color: var(--success);
+    font-weight: 750;
+  }
+
+  .license-result .copy-feedback:empty {
+    display: none;
+  }
+
+  .license-result code {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: clamp(18px, 4vw, 28px);
+    line-height: 1.35;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    user-select: all;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  .copy-license-button {
+    min-height: 40px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-s);
+    padding: 0 16px;
+    color: var(--black);
+    background: var(--ink);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 800;
+  }
+
+  .success-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s);
+    margin-top: var(--space-s);
+  }
+
+  .button {
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-m);
+    padding: 0 18px;
+    font-weight: 700;
+    transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+  }
+
+  .button:hover {
+    transform: translateY(-2px);
+  }
+
+  .button-primary {
+    color: var(--black);
+    background: var(--ink);
+    border: 1px solid var(--ink);
+  }
+
+  .button-primary:hover {
+    color: var(--black);
+  }
+
+  .button-secondary {
+    color: var(--ink);
+    border: 1px solid var(--hairline-strong);
+    background: rgba(244, 244, 241, 0.04);
+  }
+
+  .button-secondary:hover {
+    background: rgba(244, 244, 241, 0.07);
+    border-color: rgba(244, 244, 241, 0.34);
+  }
+
+  @media (max-width: 520px) {
+    .button {
+      width: 100%;
+    }
+
+    .license-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .copy-license-button {
+      width: 100%;
+    }
+  }
+</style>

@@ -1,0 +1,468 @@
+{
+  "apiVersion": "127",
+  "wifiGetStatus": {
+    "alerts": {
+      "installPending": true
+    },
+    "calibrationPartitionsState": "CALIBRATION_PARTITIONS_STATE_ABSENT_BOTH_SIDES",
+    "clientIndex": 4,
+    "clients": [
+      {
+        "deviceId": "sanitized-deviceId",
+        "iface": "ETH",
+        "macAddress": "sanitized-macAddress",
+        "name": "sanitized-name",
+        "role": "CONTROLLER",
+        "rxStats": {},
+        "txStats": {}
+      },
+      {
+        "alerts": {},
+        "associatedTimeS": 589,
+        "captiveClientId": "4f67634eea5775dc918c8fb5333047c84dd2869c399615d47bef62d9dbf9e2de",
+        "channelWidth": 20,
+        "clientId": 1315137359,
+        "dhcpLeaseActive": true,
+        "dhcpLeaseFound": true,
+        "domain": "sanitized-domain",
+        "dot11vSupport": true,
+        "fqcodelInfo": {
+          "deqsFlowNew": "349",
+          "deqsFlowOldDeficit": "601",
+          "deqsFlowOldStarvation": "18",
+          "deqsNew": "429",
+          "deqsOld": "179",
+          "enqsFqcodel": "608",
+          "enqsHiPrio": "89",
+          "enqsNew": "349",
+          "enqsOld": "259"
+        },
+        "hopsFromController": 1,
+        "iface": "RF_2GHZ",
+        "ifaceName": "ra0",
+        "ipAddress": "sanitized-ipAddress",
+        "ipv6Addresses": [
+          "sanitized-ipv6Addresses",
+          "sanitized-ipv6Addresses",
+          "sanitized-ipv6Addresses",
+          "sanitized-ipv6Addresses",
+          "sanitized-ipv6Addresses",
+          "sanitized-ipv6Addresses"
+        ],
+        "macAddress": "sanitized-macAddress",
+        "name": "sanitized-name",
+        "noDataIdleS": 46,
+        "role": "CLIENT",
+        "rxStats": {
+          "bandwidth": 20,
+          "bytes": "29716",
+          "guardNs": 800,
+          "mcs": 4,
+          "nss": 1,
+          "phyMode": 2,
+          "rateMbps": 39,
+          "rateMbpsLast15s": 39,
+          "rateMbpsLast1mAvg": 39,
+          "throughputMbpsLast15sAvg": -7.7333034e-10
+        },
+        "rxStatsValid": true,
+        "secondsUntilDhcpLeaseExpires": 3011.8884,
+        "signalStrength": -84,
+        "snr": 10,
+        "swqChecks": 5895,
+        "txStats": {
+          "bandwidth": 20,
+          "bytes": "14357",
+          "guardNs": 800,
+          "mcs": 2,
+          "nss": 1,
+          "phyMode": 2,
+          "rateMbps": 19,
+          "rateMbpsLast15s": 19,
+          "rateMbpsLast30s": 19,
+          "throughputMbpsLast15sAvg": -1.4967684e-10
+        },
+        "txStatsValid": true,
+        "upstreamMacAddress": "74:24:9f:11:f6:bc"
+      },
+      {
+        "alerts": {},
+        "associatedTimeS": 18150,
+        "captiveClientId": "e172c0b7a2cd08ef9aa9b1e2cfe05907714acd1a51eca098b7c88ebfc72e6da3",
+        "channelWidth": 80,
+        "clientId": 3082842849,
+        "dhcpLeaseActive": true,
+        "dhcpLeaseFound": true,
+        "dhcpLeaseRenewed": true,
+        "domain": "sanitized-domain",
+        "dot11vSupport": true,
+        "downloadMb": 2377,
+        "fqcodelInfo": {
+          "deqsDropped": "43",
+          "deqsFlowNew": "1047539",
+          "deqsFlowOldDeficit": "14437272",
+          "deqsFlowOldStarvation": "17552",
+          "deqsNew": "1440088",
+          "deqsOld": "4463370",
+          "enqsFqcodel": "5903501",
+          "enqsHiPrio": "1646",
+          "enqsNew": "1047539",
+          "enqsOld": "4855962"
+        },
+        "hopsFromController": 1,
+        "iface": "RF_5GHZ",
+        "ifaceName": "rax0",
+        "ipAddress": "sanitized-ipAddress",
+        "ipv6Addresses": [
+          "sanitized-ipv6Addresses",
+          "sanitized-ipv6Addresses",
+          "sanitized-ipv6Addresses"
+        ],
+        "macAddress": "sanitized-macAddress",
+        "name": "sanitized-name",
+        "role": "CLIENT",
+        "rxStats": {
+          "bandwidth": 40,
+          "bytes": "5951389347",
+          "guardNs": 800,
+          "mcs": 4,
+          "nss": 2,
+          "phyMode": 4,
+          "rateMbps": 162,
+          "rateMbpsLast15s": 194.4,
+          "rateMbpsLast1mAvg": 189.44263,
+          "throughputMbpsLast15sAvg": 0.013639401
+        },
+        "rxStatsValid": true,
+        "secondsUntilDhcpLeaseExpires": 2769.5354,
+        "signalStrength": -89,
+        "snr": -1,
+        "steerState": 2,
+        "swqChecks": 181503,
+        "swqChecksNonEmpty": 2288,
+        "txStats": {
+          "bandwidth": 40,
+          "bytes": "582325868",
+          "guardNs": 400,
+          "mcs": 2,
+          "nss": 1,
+          "phyMode": 4,
+          "rateMbps": 45,
+          "rateMbpsLast15s": 47.2,
+          "rateMbpsLast30s": 45.366665,
+          "throughputMbpsLast15sAvg": 0.025093488
+        },
+        "txStatsValid": true,
+        "uploadMb": 363,
+        "upstreamMacAddress": "74:24:9f:11:f6:bc"
+      },
+      {
+        "alerts": {},
+        "associatedTimeS": 523,
+        "captiveClientId": "a9d0b0704d7f70ad185d23dabb8e909a55c79969ac8e6451188110d762b50ddd",
+        "channelWidth": 20,
+        "clientId": 1890635945,
+        "dhcpLeaseActive": true,
+        "dhcpLeaseFound": true,
+        "domain": "sanitized-domain",
+        "dot11vSupport": true,
+        "downloadMb": 26,
+        "fqcodelInfo": {
+          "deqsFlowNew": "54242",
+          "deqsFlowOldDeficit": "202129",
+          "deqsFlowOldStarvation": "1066",
+          "deqsNew": "86846",
+          "deqsOld": "58789",
+          "enqsFqcodel": "145635",
+          "enqsHiPrio": "365",
+          "enqsNew": "54242",
+          "enqsOld": "91393"
+        },
+        "hopsFromController": 1,
+        "iface": "RF_2GHZ",
+        "ifaceName": "ra0",
+        "ipAddress": "sanitized-ipAddress",
+        "ipv6Addresses": [
+          "sanitized-ipv6Addresses",
+          "sanitized-ipv6Addresses",
+          "sanitized-ipv6Addresses"
+        ],
+        "macAddress": "sanitized-macAddress",
+        "noDataIdleS": 1,
+        "role": "CLIENT",
+        "rxStats": {
+          "bandwidth": 20,
+          "bytes": "2148173",
+          "guardNs": 800,
+          "mcs": 6,
+          "nss": 1,
+          "phyMode": 2,
+          "rateMbps": 58,
+          "rateMbpsLast15s": 62.2,
+          "rateMbpsLast1mAvg": 59,
+          "throughputMbpsLast15sAvg": 0.00048098346
+        },
+        "rxStatsValid": true,
+        "secondsUntilDhcpLeaseExpires": 3007.2327,
+        "signalStrength": -85,
+        "snr": 9,
+        "steerReqFailLast1h": 16,
+        "steerReqSuccessLast1h": 1,
+        "steerState": 1,
+        "swqChecks": 5238,
+        "swqChecksNonEmpty": 8,
+        "txStats": {
+          "bandwidth": 20,
+          "bytes": "964627",
+          "guardNs": 800,
+          "mcs": 7,
+          "rateMbps": 18,
+          "rateMbpsLast15s": 16.933332,
+          "rateMbpsLast30s": 16.8,
+          "throughputMbpsLast15sAvg": 0.00049557927
+        },
+        "txStatsValid": true,
+        "uploadMb": 122,
+        "upstreamMacAddress": "74:24:9f:11:f6:bc"
+      },
+      {
+        "active": true,
+        "alerts": {},
+        "associatedTimeS": 8557,
+        "captiveClientId": "ed3924919659bc852ff05bafd47986e73fe756dcd500d84aa13ebc565f704596",
+        "channelWidth": 20,
+        "clientId": 2435070445,
+        "dhcpLeaseActive": true,
+        "dhcpLeaseFound": true,
+        "dhcpLeaseRenewed": true,
+        "domain": "sanitized-domain",
+        "dot11vSupport": true,
+        "downloadMb": 2032,
+        "fqcodelInfo": {
+          "deqsFlowNew": "527244",
+          "deqsFlowOldDeficit": "6456688",
+          "deqsFlowOldStarvation": "5660",
+          "deqsNew": "814414",
+          "deqsOld": "2100357",
+          "enqsFqcodel": "2914771",
+          "enqsHiPrio": "423",
+          "enqsNew": "527244",
+          "enqsOld": "2387527"
+        },
+        "hopsFromController": 1,
+        "iface": "RF_2GHZ",
+        "ifaceName": "ra0",
+        "ipAddress": "sanitized-ipAddress",
+        "ipv6Addresses": [
+          "sanitized-ipv6Addresses",
+          "sanitized-ipv6Addresses",
+          "sanitized-ipv6Addresses"
+        ],
+        "macAddress": "sanitized-macAddress",
+        "name": "sanitized-name",
+        "role": "CLIENT",
+        "rxStats": {
+          "bandwidth": 20,
+          "bytes": "3011261114",
+          "guardNs": 800,
+          "mcs": 6,
+          "nss": 2,
+          "phyMode": 2,
+          "rateMbps": 116,
+          "rateMbpsLast15s": 116.933334,
+          "rateMbpsLast1mAvg": 98.566666,
+          "throughputMbpsLast15sAvg": 1.8221475,
+          "throughputMbpsLast1mAvg": 3.6333334
+        },
+        "rxStatsValid": true,
+        "secondsUntilDhcpLeaseExpires": 3135.6433,
+        "signalStrength": -77,
+        "snr": 17,
+        "steerReqFailLast1h": 110,
+        "steerState": 1,
+        "swqChecks": 85575,
+        "swqChecksNonEmpty": 1013,
+        "txStats": {
+          "bandwidth": 20,
+          "bytes": "895726722",
+          "guardNs": 400,
+          "mcs": 4,
+          "nss": 1,
+          "phyMode": 2,
+          "rateMbps": 43,
+          "rateMbpsLast15s": 60.533333,
+          "rateMbpsLast30s": 65.7,
+          "throughputMbpsLast15sAvg": 0.38021582
+        },
+        "txStatsValid": true,
+        "uploadMb": 454,
+        "upstreamMacAddress": "74:24:9f:11:f6:bc"
+      }
+    ],
+    "config": {
+      "boot": {
+        "apiVersionEvenSide": 127,
+        "countByReason": {
+          "0": 15,
+          "1": 550,
+          "4": 2,
+          "5": 1
+        },
+        "evenSideSoftwareVersion": "2026.05.18.mr77575.1",
+        "lastCount": 568,
+        "oddSideSoftwareVersion": "2026.05.21.cr77829"
+      },
+      "bootCount": 568,
+      "countryCode": "US",
+      "incarnation": "6384260867763375769",
+      "macLan": "74:24:9f:11:f6:bc",
+      "macWan": "74:24:9f:01:f6:bc",
+      "networks": [
+        {
+          "basicServiceSets": [
+            {
+              "authWpa2Wpa3": {
+                "password": "\u2022\u2022\u2022\u2022\u2022"
+              },
+              "band": "RF_2GHZ",
+              "bssid": "72:6f:18:26:8e:99",
+              "ifaceName": "ra0",
+              "ssid": "sanitized-ssid"
+            },
+            {
+              "authWpa2Wpa3": {
+                "password": "\u2022\u2022\u2022\u2022\u2022"
+              },
+              "band": "RF_5GHZ",
+              "bssid": "72:6f:18:36:8e:99",
+              "ifaceName": "rax0",
+              "ssid": "sanitized-ssid"
+            }
+          ],
+          "dhcpv4End": 254,
+          "dhcpv4LeaseDurationS": 3600,
+          "dhcpv4Start": 20,
+          "domain": "sanitized-domain",
+          "ipv4": "192.168.1.1/24",
+          "vlan": 100
+        }
+      ],
+      "outdoorMode": true,
+      "setupComplete": true,
+      "wanAckSuppression": {
+        "cakeAckFilterAggressive": true,
+        "cakeQueueBandwidth": 1.75,
+        "htbAckQueueCeil": 2.5,
+        "htbAckQueueRate": 2
+      },
+      "wanHostDscpMark": 1
+    },
+    "deviceInfo": {
+      "antiRollbackVersion": 1,
+      "boardRev": 1,
+      "boot": {
+        "apiVersionEvenSide": 127,
+        "countByReason": {
+          "0": 15,
+          "1": 550,
+          "4": 2,
+          "5": 1
+        },
+        "evenSideSoftwareVersion": "2026.05.18.mr77575.1",
+        "lastCount": 568,
+        "oddSideSoftwareVersion": "2026.05.21.cr77829"
+      },
+      "bootcount": 568,
+      "countryCode": "US",
+      "dishCohoused": true,
+      "hardwareIndex": "ROUTER_MINI_COHOUSED_1",
+      "hardwareVersion": "v4",
+      "id": "sanitized-id",
+      "manufacturedVersion": "2024.05.09.mr35632",
+      "softwareVersion": "2026.05.18.mr77575.1"
+    },
+    "deviceState": {
+      "uptimeS": "188433"
+    },
+    "dhcpServers": [
+      {
+        "domain": "sanitized-domain",
+        "leases": [
+          {
+            "active": true,
+            "clientId": 3082842849,
+            "expiresTime": "2026-06-02 02:11:15.067286352 +0000 UTC m=+191167.305074103",
+            "hostname": "sanitized-hostname",
+            "ipAddress": "sanitized-ipAddress",
+            "macAddress": "sanitized-macAddress"
+          },
+          {
+            "active": true,
+            "clientId": 2435070445,
+            "expiresTime": "2026-06-02 02:17:21.175193069 +0000 UTC m=+191533.412981120",
+            "hostname": "sanitized-hostname",
+            "ipAddress": "sanitized-ipAddress",
+            "macAddress": "sanitized-macAddress"
+          },
+          {
+            "active": true,
+            "clientId": 3120884065,
+            "expiresTime": "2026-06-01 02:20:11.465706427 +0000 UTC m=+105303.703493928",
+            "hostname": "sanitized-hostname",
+            "ipAddress": "sanitized-ipAddress",
+            "macAddress": "sanitized-macAddress"
+          },
+          {
+            "active": true,
+            "clientId": 1890635945,
+            "expiresTime": "2026-06-02 02:15:12.764675087 +0000 UTC m=+191405.002462938",
+            "ipAddress": "sanitized-ipAddress",
+            "macAddress": "sanitized-macAddress"
+          },
+          {
+            "active": true,
+            "clientId": 1315137359,
+            "expiresTime": "2026-06-02 02:15:17.42038297 +0000 UTC m=+191409.658170471",
+            "hostname": "sanitized-hostname",
+            "ipAddress": "sanitized-ipAddress",
+            "macAddress": "sanitized-macAddress"
+          }
+        ],
+        "subnet": "192.168.1.0/24"
+      },
+      {
+        "domain": "sanitized-domain",
+        "subnet": "192.168.2.0/24"
+      },
+      {
+        "domain": "sanitized-domain",
+        "subnet": "192.168.254.0/24"
+      }
+    ],
+    "dishDisablementCode": "OKAY",
+    "dishId": "sanitized-dishId",
+    "dishPingLatencyMs": 0.49494734,
+    "hasClientIndex": true,
+    "ipv4WanAddress": "sanitized-ipv4WanAddress",
+    "ipv6WanAddresses": [
+      "sanitized-ipv6WanAddresses",
+      "sanitized-ipv6WanAddresses"
+    ],
+    "pingDropRate": 0.5,
+    "pingDropRate5m": 0.16666667,
+    "pingLatencyMs": 23.31,
+    "popIpv6PingDropRate5m": 0.17333333,
+    "popIpv6PingLatencyMs": 22.9405,
+    "popPingDropRate5m": 0.16666667,
+    "popPingLatencyMs": 19.19,
+    "radiusStats": {},
+    "secsSinceLastPublicIpv4Change": 187852.86,
+    "setupRequirement": {},
+    "softwareUpdateStats": {
+      "runningVersion": "2026.05.18.mr77575.1",
+      "secondsSinceGetTargetVersions": 2141.2012,
+      "state": "REBOOT_PENDING"
+    },
+    "utcNs": "1780363506222320997"
+  }
+}

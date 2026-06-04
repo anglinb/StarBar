@@ -1,0 +1,42 @@
+{
+  "name": "starbar-license-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@8.15.9+sha512.499434c9d8fdd1a2794ebf4552b3b25c0a633abcee5bb15e7b5de90f32f47b513aca98cd5cfd001c31f0db454bc3804edccd578501e4ca293a6816166bbd9f81",
+  "scripts": {
+    "admin:dev": "vite --config admin/vite.config.ts --host 0.0.0.0",
+    "admin:build": "tsc -p admin/tsconfig.json --noEmit && vite build --config admin/vite.config.ts",
+    "build": "pnpm admin:build && tsc -p tsconfig.json --noEmit",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "secrets:sync": "scripts/sync-cloudflare-secrets.sh",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "d1:migrate:local": "wrangler d1 migrations apply starbar-license --local",
+    "d1:migrate:remote": "wrangler d1 migrations apply starbar-license --remote"
+  },
+  "dependencies": {
+    "@effect/platform": "0.93.6",
+    "effect": "3.19.8",
+    "lucide-react": "^1.17.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20260602.1",
+    "@effect/vitest": "0.27.0",
+    "@types/node": "22.15.30",
+    "@types/react": "^19.2.16",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.2",
+    "miniflare": "4.20260508.0",
+    "typescript": "5.8.3",
+    "vite": "^8.0.16",
+    "vitest": "3.2.0",
+    "wrangler": "4.97.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

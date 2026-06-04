@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="StarBar">
+  <rect width="1200" height="630" fill="#050505"/>
+  <path d="M0 120h1200M0 240h1200M0 360h1200M0 480h1200M160 0v630M320 0v630M480 0v630M640 0v630M800 0v630M960 0v630" stroke="#F4F4F1" stroke-opacity=".06" stroke-width="1"/>
+  <rect x="760" y="110" width="270" height="390" rx="18" fill="#111111" stroke="#F4F4F1" stroke-opacity=".16"/>
+  <rect x="785" y="148" width="220" height="56" rx="10" fill="#181818"/>
+  <text x="808" y="181" fill="#F4F4F1" font-family="monospace" font-size="30" font-weight="700">20 ms</text>
+  <path d="M785 260h220M785 315h220M785 370h220" stroke="#F4F4F1" stroke-opacity=".12"/>
+  <text x="785" y="246" fill="#F4F4F1" fill-opacity=".62" font-family="monospace" font-size="18">PING SUCCESS</text>
+  <text x="785" y="300" fill="#F4F4F1" font-family="monospace" font-size="28">99.8%</text>
+  <text x="785" y="355" fill="#F4F4F1" font-family="monospace" font-size="28">21 W</text>
+  <text x="785" y="410" fill="#D68D38" font-family="monospace" font-size="28">3 EVENTS</text>
+  <g transform="translate(130 144)">
+    <rect width="52" height="52" rx="10" fill="#050505" stroke="#F4F4F1" stroke-opacity=".18"/>
+    <path d="M12 29h28M26 12v28" stroke="#F4F4F1" stroke-width="4"/>
+    <circle cx="40" cy="12" r="5" fill="#D68D38"/>
+  </g>
+  <text x="130" y="285" fill="#F4F4F1" font-family="NeoDIN, Arial, sans-serif" font-size="96" font-weight="700">StarBar</text>
+  <text x="130" y="360" fill="#F4F4F1" fill-opacity=".72" font-family="NeoDIN, Arial, sans-serif" font-size="36">Starlink telemetry in your macOS menu bar.</text>
+</svg>

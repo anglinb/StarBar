@@ -1,0 +1,122 @@
+{
+  "apiVersion": "42",
+  "dishGetStatus": {
+    "accountShard": "ACCOUNT_SHARD_DEFAULT",
+    "alerts": {
+      "installPending": true
+    },
+    "alignmentStats": {
+      "attitudeEstimationState": "FILTER_CONVERGED",
+      "attitudeUncertaintyDeg": 0.7318648,
+      "boresightAzimuthDeg": 21.59688,
+      "boresightElevationDeg": 72.317314,
+      "desiredBoresightAzimuthDeg": -0.015133885,
+      "desiredBoresightElevationDeg": 66.00461,
+      "hasActuators": "HAS_ACTUATORS_NO",
+      "tiltAngleDeg": 19.13982
+    },
+    "apsStats": {},
+    "batteryStats": {},
+    "boresightAzimuthDeg": 21.59688,
+    "boresightElevationDeg": 72.317314,
+    "classOfService": "CONSUMER",
+    "config": {
+      "applyAssetClass": true,
+      "applyLevelDishMode": true,
+      "applyLocationRequestMode": true,
+      "applyPowerSaveDurationMinutes": true,
+      "applyPowerSaveMode": true,
+      "applyPowerSaveStartMinutes": true,
+      "applySnowMeltMode": true,
+      "applySwupdateRebootHour": true,
+      "applySwupdateThreeDayDeferralEnabled": true,
+      "swupdateRebootHour": 3
+    },
+    "connectedRouters": [
+      "Router-01000000000000000081F6BC"
+    ],
+    "deviceInfo": {
+      "bootcount": 538,
+      "buildId": "84a25580-e013-4853-bb4b-045f36a2b434.uterm_catapult_manifest.release",
+      "countryCode": "US",
+      "generationNumber": "1779924436",
+      "hardwareVersion": "mini1_prod2",
+      "id": "sanitized-id",
+      "softwareVersion": "2026.05.13.cr80201.46492",
+      "utcOffsetS": -28800
+    },
+    "deviceState": {
+      "uptimeS": "188390"
+    },
+    "disablementCode": "OKAY",
+    "dlBandwidthRestrictedReason": "NO_LIMIT",
+    "downlinkThroughputBps": 17335226.0,
+    "downstreamRouters": {
+      "Router-01000000000000000081F6BC": {
+        "lastSeen": "1780363463488231758",
+        "role": "CONTROLLER"
+      }
+    },
+    "ethSpeedMbps": 1000,
+    "gpsStats": {
+      "gpsSats": 17,
+      "gpsValid": true
+    },
+    "hasActuators": "HAS_ACTUATORS_NO",
+    "hasSignedCals": true,
+    "initializationDurationSeconds": {
+      "attitudeInitialization": 337,
+      "burstDetected": 69,
+      "ekfConverged": 635,
+      "firstCplane": 96,
+      "firstPopPing": 116,
+      "gpsValid": 64,
+      "initialNetworkEntry": 70,
+      "networkSchedule": 102,
+      "rfReady": 23,
+      "stableConnection": 4310
+    },
+    "isSnrAboveNoiseFloor": true,
+    "mobilityClass": "MOBILE",
+    "natFlag": "NAT_DISABLED",
+    "ned2dishQuaternion": {
+      "qScalar": -0.13875566,
+      "qX": 0.7235038,
+      "qY": -0.67299247,
+      "qZ": 0.06610759
+    },
+    "obstructionStats": {
+      "avgProlongedObstructionDurationS": 1.3726337,
+      "avgProlongedObstructionIntervalS": 664.61536,
+      "fractionObstructed": 0.28593567,
+      "patchesValid": 2581,
+      "timeObstructed": 0.00369821,
+      "validS": 183148
+    },
+    "plcStats": {
+      "port1Stats": {},
+      "port2Stats": {},
+      "port3Stats": {}
+    },
+    "popPingLatencyMs": 19.00274,
+    "readyStates": {
+      "aap": true,
+      "l1l2": true,
+      "rf": true,
+      "scp": true,
+      "xphy": true
+    },
+    "secondsToFirstNonemptySlot": 1780175100.0,
+    "secondsUntilSwupdateRebootPossible": -1,
+    "softwareUpdateState": "REBOOT_REQUIRED",
+    "softwareUpdateStats": {
+      "rebootScheduledUtcTime": "1780399171",
+      "softwareUpdateProgress": 1,
+      "softwareUpdateState": "REBOOT_REQUIRED",
+      "updateRequiresReboot": true
+    },
+    "ulBandwidthRestrictedReason": "NO_LIMIT",
+    "uplinkThroughputBps": 481120.22,
+    "upsuStats": {}
+  }
+}

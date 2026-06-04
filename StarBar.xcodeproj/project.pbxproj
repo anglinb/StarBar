@@ -1,0 +1,914 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 54;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		04096751A95E4036F5C75DE2 /* wifi_util.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67665AF077D58F7398433A4E /* wifi_util.pb.swift */; };
+		0459C69888BE0C7F1B93D648 /* LicenseKeyViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ABFE80B55D74A8C19E109AB /* LicenseKeyViews.swift */; };
+		0C6E4ED9C9D39C6EAD44BD59 /* dish_v3.glb in Resources */ = {isa = PBXBuildFile; fileRef = A21EE8CB7DA84BB515D762DF /* dish_v3.glb */; };
+		0E2C837F6AE63AFDDCCFB9E8 /* account_shard.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A5CF850AB3029B9722CAE53 /* account_shard.pb.swift */; };
+		11DA74D7367A1C51E7118FC2 /* router_mini1.glb in Resources */ = {isa = PBXBuildFile; fileRef = 00D470BDA8C1B2A52F24FE52 /* router_mini1.glb */; };
+		14A218BE1AA865CDC78B5B61 /* dish.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1896E83282D4BDB034421FE3 /* dish.pb.swift */; };
+		17B411405E1B9903B7B09EC4 /* ChartViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 432D6398872CCAA5FB57F34B /* ChartViews.swift */; };
+		1A0B02C202FF730AB4C67128 /* StarBarUpdateCheckerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5025524397643A0AEC2899B4 /* StarBarUpdateCheckerTests.swift */; };
+		1E82DE148BA8F48CE9C7B098 /* DiagnosticsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17B14EE25E87FA62C278E77D /* DiagnosticsViews.swift */; };
+		1F81F68561FBA0E2EAD8F3F4 /* dish_hpv4.glb in Resources */ = {isa = PBXBuildFile; fileRef = 970425E0A10DC973CB4194BC /* dish_hpv4.glb */; };
+		20B5C56B3D0A803CC40F03BC /* StarBarLicenseController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4986FE7D2B906B928746CE66 /* StarBarLicenseController.swift */; };
+		22794800F0315C9588D71576 /* StarBarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F50A55D7F55236544F9DE64A /* StarBarStore.swift */; };
+		2397A12FF7271EAE7B9B5C8E /* three.module.js in Resources */ = {isa = PBXBuildFile; fileRef = 57BE8E728D76D2FF73BDC103 /* three.module.js */; };
+		28041B20FED3F2FC95E277DF /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C83AC42235FDE55BC6FFE234 /* AppDelegate.swift */; };
+		298D599081D352EDE007E527 /* rate_limit_reason.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4F5E0FDB9C893964057710A /* rate_limit_reason.pb.swift */; };
+		2E0C6CFD46865F9ED1E8276E /* StatusBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B76BA0D62533941B3E192F0D /* StatusBarController.swift */; };
+		35933D9420557A7D899136F9 /* rssi_scan.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 291429B8498163D8E6F3FD02 /* rssi_scan.pb.swift */; };
+		432EE265233D460D53C2C856 /* dish_v4.glb in Resources */ = {isa = PBXBuildFile; fileRef = 622A0BF62ADE00D834618628 /* dish_v4.glb */; };
+		43F2A72DE8578E6CD6FC9CDA /* MenuBarStatusPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80B54059FF4C5E9AB186846A /* MenuBarStatusPanel.swift */; };
+		49F5B81E275C3A590E9D4442 /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = 20D5F96AB421554283A3B696 /* SwiftProtobuf */; };
+		4BBD82057A70AB11FCD51D5A /* service.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F4541398B394177BDF28CB7 /* service.pb.swift */; };
+		50D20B5787C8415F1D6CEA37 /* GLTFLoader.js in Resources */ = {isa = PBXBuildFile; fileRef = 7814E251B2E8148F3D6E4000 /* GLTFLoader.js */; };
+		5211455182DE18437982B4AF /* dish_hp_flat.glb in Resources */ = {isa = PBXBuildFile; fileRef = F0509F683B1E3305AF614CE0 /* dish_hp_flat.glb */; };
+		530819F915848F3CA36D2A1E /* StarlinkDemoDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = EECB4EFAEB729882D4B7CD58 /* StarlinkDemoDataSource.swift */; };
+		5AAFBAC3BA0A601A99AC1AFA /* router_wifi_get_clients.json in Resources */ = {isa = PBXBuildFile; fileRef = 4A84477E21C58DC2581972F4 /* router_wifi_get_clients.json */; };
+		5B4FCEFC12E26C222FD624EA /* StarBarLicenseControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABA5070A528F015AC9E1344F /* StarBarLicenseControllerTests.swift */; };
+		5C196DBADBC9B1DA7C8BAE76 /* StarBarTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B78083091A1CBAE120EF527 /* StarBarTheme.swift */; };
+		5D535499D6AFF4B803217F83 /* StarBarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9CB79DE864E6E6A5D308192 /* StarBarTests.swift */; };
+		6AA78716D6C4DAB08B3E9130 /* MenuBarDisplayPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A124A1182C97D349BABB3F0 /* MenuBarDisplayPicker.swift */; };
+		6D775D1C6F3A7E9589078DB4 /* router_gen3.glb in Resources */ = {isa = PBXBuildFile; fileRef = 3E7076ECF882696BA77A1AF8 /* router_gen3.glb */; };
+		72D3209FB061C54A119ED439 /* router_gen2.glb in Resources */ = {isa = PBXBuildFile; fileRef = 2BF535AD482CD5654A8F7F2D /* router_gen2.glb */; };
+		73C9CD47C0285285BBB91F97 /* ObstructionMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F19C21F0BCD99BD0456CFD4 /* ObstructionMapView.swift */; };
+		752714CE3356FF93245023DE /* gnss.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 056BD5B7FCA7F41AD6481D57 /* gnss.pb.swift */; };
+		7A39404451825BBA5BDE83ED /* time.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7F17690208738104658FB45 /* time.pb.swift */; };
+		80A8B5B21E4B3804FB49924A /* dish_mini.glb in Resources */ = {isa = PBXBuildFile; fileRef = B6E3F74ECE74DEF908B79779 /* dish_mini.glb */; };
+		847DFBB16F8E8666F5BBB380 /* dish_hp.glb in Resources */ = {isa = PBXBuildFile; fileRef = 3BC0D3F18C30A7C11EB57C19 /* dish_hp.glb */; };
+		8574F088F3003CF4CE4DB5BB /* wifi_config.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD56AF8CA6721C359CE9604C /* wifi_config.pb.swift */; };
+		860FEEB7F08D0A75D251C80A /* status.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 991F22CD3E9E2FABB8912AA0 /* status.pb.swift */; };
+		8A33F98C6A0AE6F5D31786F2 /* AppInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 523DCF25771374E698DECE74 /* AppInfo.swift */; };
+		92991CC4D8AC9072EF568A1B /* RobotoMono.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 47656555A434FB1B4E8E1718 /* RobotoMono.ttf */; };
+		95B135056F281A3F194133B5 /* StarBarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF1136EC514E4D89AB5AC051 /* StarBarApp.swift */; };
+		98B2E43F04ADCA9949FDEFAC /* HardwareModelsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BE2D3785D131F92831BF75D /* HardwareModelsView.swift */; };
+		9D70144D250D5B4FA5DA8A44 /* StarBarFonts.swift in Sources */ = {isa = PBXBuildFile; fileRef = D05233EC807D4F65F05D504F /* StarBarFonts.swift */; };
+		9D8F621613C32CA5D69DDB63 /* router_gen1.glb in Resources */ = {isa = PBXBuildFile; fileRef = BE8188CA95C9DB2EA6921F56 /* router_gen1.glb */; };
+		9DBE080EFC3BD2B97168518B /* transceiver.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = A711085FB4E08F09D99C99B3 /* transceiver.pb.swift */; };
+		A0F5B55A460FE31D7012822F /* device.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C37A9AC1557949A03AE5A2D /* device.pb.swift */; };
+		A6388A9C16590D4E2949C8DE /* dish_dish_get_obstruction_map.json in Resources */ = {isa = PBXBuildFile; fileRef = 31067D21139B8E7F525E9AF1 /* dish_dish_get_obstruction_map.json */; };
+		A945D9FF24DE2DA29E969EFD /* StarlinkSpeedTestRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48FCF9B41851896B900A11FC /* StarlinkSpeedTestRunner.swift */; };
+		B04704C3D520C272273C99FF /* NeoDIN-Regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = 51150E88D03D0B5F2FE1A9C5 /* NeoDIN-Regular.otf */; };
+		B396CE213253B1F685B7149B /* StarlinkMapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E06B4800B498E9AD3800B0DE /* StarlinkMapperTests.swift */; };
+		B5607BE3DA7A113E5D97981C /* StarlinkModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9818D37A32D814E45A8315BE /* StarlinkModels.swift */; };
+		B7A90DE747F79A83EF0EE7BF /* StarBarUpdateChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = C680C89711AF5B3D86F79632 /* StarBarUpdateChecker.swift */; };
+		BF28AA0B850026C8E4C1F7ED /* dish_v2.glb in Resources */ = {isa = PBXBuildFile; fileRef = AD5D757E6FFCE8FD4BD3685A /* dish_v2.glb */; };
+		C072F49172BB1A751F5AA8A9 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0BF7128A15B497E65B1174F5 /* Assets.xcassets */; };
+		C7021563BB6BD0CD15AB4764 /* MenuBarDisplayMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE88525B062F894B4C84F798 /* MenuBarDisplayMode.swift */; };
+		C7DF34ACD39940DE1B5CE539 /* router_get_status.json in Resources */ = {isa = PBXBuildFile; fileRef = BA3EF2CB719F5BB22F8D4A6A /* router_get_status.json */; };
+		D2248F5C7144FBF4187612E7 /* SnapshotHarnessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2728B77597828DC959DC5C05 /* SnapshotHarnessTests.swift */; };
+		D4E213D0896698753B6D7C53 /* EventMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6917273031D7365622280797 /* EventMonitor.swift */; };
+		D663D716F93A347BFDDC7157 /* dish_config.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F48A6F389866134E91D0908 /* dish_config.pb.swift */; };
+		D76232309FA8BBE1808CDF6D /* MenuBarDisplayModeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7621EF9A9217315E5FDBE8EE /* MenuBarDisplayModeTests.swift */; };
+		D9A8031F48C6FA43C7D35C2A /* command.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86A73B8BA2C2D217B9CDEA16 /* command.pb.swift */; };
+		D9F30D889C628414181A4A5C /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = 7BA857B42CB656CE388D58DB /* SwiftProtobuf */; };
+		DF0D0486586CEBA2B3091F49 /* StarlinkAPIClientLiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E5779890C732B6864CDAC7 /* StarlinkAPIClientLiveTests.swift */; };
+		E0B25656AFE3F99D2F6EB25C /* wifi.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1C5EFF0DB48CF689756E9B0 /* wifi.pb.swift */; };
+		E253B68CDE89012A32D731A0 /* StarBar.icns in Resources */ = {isa = PBXBuildFile; fileRef = E725B6364D4AFC2C388596C5 /* StarBar.icns */; };
+		E375684E86E10A62E8AB84C6 /* BufferGeometryUtils.js in Resources */ = {isa = PBXBuildFile; fileRef = 9FF45571F11E750E67EBB156 /* BufferGeometryUtils.js */; };
+		E38B7C452BED573825C5270A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7562468BEE38CD6BCF68E5E6 /* SettingsView.swift */; };
+		E4CB1BBE14632AAF3662AA4A /* dish_mini_stickerless.glb in Resources */ = {isa = PBXBuildFile; fileRef = 6F619163316DA862FB4ACCBA /* dish_mini_stickerless.glb */; };
+		E79C9E3519729D05EE9F67C9 /* StarBarAppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DFABE1348B28232B68468FB /* StarBarAppSettings.swift */; };
+		E962CF7986A53938C66AAF49 /* NeoDIN-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = B8933945D906FCEFDEB0A381 /* NeoDIN-Bold.otf */; };
+		ED5AF4A52866AABBA58B9A44 /* ut_disablement_codes.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = E92F6EC4D1F4B623C5DBA589 /* ut_disablement_codes.pb.swift */; };
+		ED8FE700745A4DEA9A70A53A /* dish_get_status.json in Resources */ = {isa = PBXBuildFile; fileRef = A7F1A5CC072DB0D994850306 /* dish_get_status.json */; };
+		EE2063F75C04A9BA3B8F88F4 /* StarlinkNativeTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AE88A842F7227EA1F689C09 /* StarlinkNativeTransportTests.swift */; };
+		F492FFA11044AD61CAA9B34C /* dish_get_history.json in Resources */ = {isa = PBXBuildFile; fileRef = 3B0A56146BD7E66D385A261B /* dish_get_history.json */; };
+		F7C10302A03B59C20AF735B5 /* StarlinkAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F6D93E101C1EDC150FC6F6B /* StarlinkAPIClient.swift */; };
+		F9245A7A61DAF8D5BDBDF7ED /* StarBarRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3ED953F6C5780AA573D6157 /* StarBarRootView.swift */; };
+		F9411F25D9A34B0A260B1F75 /* common.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55B2B7C529309EF94C94A7AE /* common.pb.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		2B523C4543A564536FE52EAB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2700B9530817E2C91177E809 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D163142CEE9C0C051292D54B;
+			remoteInfo = StarBar;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		00D470BDA8C1B2A52F24FE52 /* router_mini1.glb */ = {isa = PBXFileReference; path = router_mini1.glb; sourceTree = "<group>"; };
+		056BD5B7FCA7F41AD6481D57 /* gnss.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = gnss.pb.swift; sourceTree = "<group>"; };
+		085BEE107173416F1DF632A1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		0ABFE80B55D74A8C19E109AB /* LicenseKeyViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenseKeyViews.swift; sourceTree = "<group>"; };
+		0BE2D3785D131F92831BF75D /* HardwareModelsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwareModelsView.swift; sourceTree = "<group>"; };
+		0BF7128A15B497E65B1174F5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		17B14EE25E87FA62C278E77D /* DiagnosticsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsViews.swift; sourceTree = "<group>"; };
+		1896E83282D4BDB034421FE3 /* dish.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = dish.pb.swift; sourceTree = "<group>"; };
+		251859828A45BC1EB2710CA4 /* StarBarTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StarBarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2728B77597828DC959DC5C05 /* SnapshotHarnessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotHarnessTests.swift; sourceTree = "<group>"; };
+		291429B8498163D8E6F3FD02 /* rssi_scan.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = rssi_scan.pb.swift; sourceTree = "<group>"; };
+		2BF535AD482CD5654A8F7F2D /* router_gen2.glb */ = {isa = PBXFileReference; path = router_gen2.glb; sourceTree = "<group>"; };
+		2F48A6F389866134E91D0908 /* dish_config.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = dish_config.pb.swift; sourceTree = "<group>"; };
+		2F6D93E101C1EDC150FC6F6B /* StarlinkAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarlinkAPIClient.swift; sourceTree = "<group>"; };
+		31067D21139B8E7F525E9AF1 /* dish_dish_get_obstruction_map.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = dish_dish_get_obstruction_map.json; sourceTree = "<group>"; };
+		3AE88A842F7227EA1F689C09 /* StarlinkNativeTransportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarlinkNativeTransportTests.swift; sourceTree = "<group>"; };
+		3B0A56146BD7E66D385A261B /* dish_get_history.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = dish_get_history.json; sourceTree = "<group>"; };
+		3BC0D3F18C30A7C11EB57C19 /* dish_hp.glb */ = {isa = PBXFileReference; path = dish_hp.glb; sourceTree = "<group>"; };
+		3E7076ECF882696BA77A1AF8 /* router_gen3.glb */ = {isa = PBXFileReference; path = router_gen3.glb; sourceTree = "<group>"; };
+		432D6398872CCAA5FB57F34B /* ChartViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartViews.swift; sourceTree = "<group>"; };
+		47656555A434FB1B4E8E1718 /* RobotoMono.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = RobotoMono.ttf; sourceTree = "<group>"; };
+		48FCF9B41851896B900A11FC /* StarlinkSpeedTestRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarlinkSpeedTestRunner.swift; sourceTree = "<group>"; };
+		4986FE7D2B906B928746CE66 /* StarBarLicenseController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarBarLicenseController.swift; sourceTree = "<group>"; };
+		4A84477E21C58DC2581972F4 /* router_wifi_get_clients.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = router_wifi_get_clients.json; sourceTree = "<group>"; };
+		4F19C21F0BCD99BD0456CFD4 /* ObstructionMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObstructionMapView.swift; sourceTree = "<group>"; };
+		5025524397643A0AEC2899B4 /* StarBarUpdateCheckerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarBarUpdateCheckerTests.swift; sourceTree = "<group>"; };
+		51150E88D03D0B5F2FE1A9C5 /* NeoDIN-Regular.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NeoDIN-Regular.otf"; sourceTree = "<group>"; };
+		523DCF25771374E698DECE74 /* AppInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppInfo.swift; sourceTree = "<group>"; };
+		55B2B7C529309EF94C94A7AE /* common.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = common.pb.swift; sourceTree = "<group>"; };
+		57BE8E728D76D2FF73BDC103 /* three.module.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = three.module.js; sourceTree = "<group>"; };
+		5A5CF850AB3029B9722CAE53 /* account_shard.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = account_shard.pb.swift; sourceTree = "<group>"; };
+		5DFABE1348B28232B68468FB /* StarBarAppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarBarAppSettings.swift; sourceTree = "<group>"; };
+		622A0BF62ADE00D834618628 /* dish_v4.glb */ = {isa = PBXFileReference; path = dish_v4.glb; sourceTree = "<group>"; };
+		67665AF077D58F7398433A4E /* wifi_util.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = wifi_util.pb.swift; sourceTree = "<group>"; };
+		6917273031D7365622280797 /* EventMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventMonitor.swift; sourceTree = "<group>"; };
+		6F619163316DA862FB4ACCBA /* dish_mini_stickerless.glb */ = {isa = PBXFileReference; path = dish_mini_stickerless.glb; sourceTree = "<group>"; };
+		7562468BEE38CD6BCF68E5E6 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		7621EF9A9217315E5FDBE8EE /* MenuBarDisplayModeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarDisplayModeTests.swift; sourceTree = "<group>"; };
+		7814E251B2E8148F3D6E4000 /* GLTFLoader.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = GLTFLoader.js; sourceTree = "<group>"; };
+		7A124A1182C97D349BABB3F0 /* MenuBarDisplayPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarDisplayPicker.swift; sourceTree = "<group>"; };
+		80B54059FF4C5E9AB186846A /* MenuBarStatusPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarStatusPanel.swift; sourceTree = "<group>"; };
+		86A73B8BA2C2D217B9CDEA16 /* command.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = command.pb.swift; sourceTree = "<group>"; };
+		8B78083091A1CBAE120EF527 /* StarBarTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarBarTheme.swift; sourceTree = "<group>"; };
+		970425E0A10DC973CB4194BC /* dish_hpv4.glb */ = {isa = PBXFileReference; path = dish_hpv4.glb; sourceTree = "<group>"; };
+		9818D37A32D814E45A8315BE /* StarlinkModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarlinkModels.swift; sourceTree = "<group>"; };
+		991F22CD3E9E2FABB8912AA0 /* status.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = status.pb.swift; sourceTree = "<group>"; };
+		9C37A9AC1557949A03AE5A2D /* device.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = device.pb.swift; sourceTree = "<group>"; };
+		9F4541398B394177BDF28CB7 /* service.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = service.pb.swift; sourceTree = "<group>"; };
+		9FF45571F11E750E67EBB156 /* BufferGeometryUtils.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = BufferGeometryUtils.js; sourceTree = "<group>"; };
+		A21EE8CB7DA84BB515D762DF /* dish_v3.glb */ = {isa = PBXFileReference; path = dish_v3.glb; sourceTree = "<group>"; };
+		A711085FB4E08F09D99C99B3 /* transceiver.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = transceiver.pb.swift; sourceTree = "<group>"; };
+		A7E5779890C732B6864CDAC7 /* StarlinkAPIClientLiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarlinkAPIClientLiveTests.swift; sourceTree = "<group>"; };
+		A7F1A5CC072DB0D994850306 /* dish_get_status.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = dish_get_status.json; sourceTree = "<group>"; };
+		ABA5070A528F015AC9E1344F /* StarBarLicenseControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarBarLicenseControllerTests.swift; sourceTree = "<group>"; };
+		AD5D757E6FFCE8FD4BD3685A /* dish_v2.glb */ = {isa = PBXFileReference; path = dish_v2.glb; sourceTree = "<group>"; };
+		B6E3F74ECE74DEF908B79779 /* dish_mini.glb */ = {isa = PBXFileReference; path = dish_mini.glb; sourceTree = "<group>"; };
+		B76BA0D62533941B3E192F0D /* StatusBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarController.swift; sourceTree = "<group>"; };
+		B8933945D906FCEFDEB0A381 /* NeoDIN-Bold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NeoDIN-Bold.otf"; sourceTree = "<group>"; };
+		BA3EF2CB719F5BB22F8D4A6A /* router_get_status.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = router_get_status.json; sourceTree = "<group>"; };
+		BD56AF8CA6721C359CE9604C /* wifi_config.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = wifi_config.pb.swift; sourceTree = "<group>"; };
+		BE8188CA95C9DB2EA6921F56 /* router_gen1.glb */ = {isa = PBXFileReference; path = router_gen1.glb; sourceTree = "<group>"; };
+		C1C5EFF0DB48CF689756E9B0 /* wifi.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = wifi.pb.swift; sourceTree = "<group>"; };
+		C680C89711AF5B3D86F79632 /* StarBarUpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarBarUpdateChecker.swift; sourceTree = "<group>"; };
+		C83AC42235FDE55BC6FFE234 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		C9CB79DE864E6E6A5D308192 /* StarBarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarBarTests.swift; sourceTree = "<group>"; };
+		D05233EC807D4F65F05D504F /* StarBarFonts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarBarFonts.swift; sourceTree = "<group>"; };
+		D4F5E0FDB9C893964057710A /* rate_limit_reason.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = rate_limit_reason.pb.swift; sourceTree = "<group>"; };
+		D7F17690208738104658FB45 /* time.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = time.pb.swift; sourceTree = "<group>"; };
+		DE88525B062F894B4C84F798 /* MenuBarDisplayMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarDisplayMode.swift; sourceTree = "<group>"; };
+		E06B4800B498E9AD3800B0DE /* StarlinkMapperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarlinkMapperTests.swift; sourceTree = "<group>"; };
+		E3ED953F6C5780AA573D6157 /* StarBarRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarBarRootView.swift; sourceTree = "<group>"; };
+		E725B6364D4AFC2C388596C5 /* StarBar.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = StarBar.icns; sourceTree = "<group>"; };
+		E92F6EC4D1F4B623C5DBA589 /* ut_disablement_codes.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ut_disablement_codes.pb.swift; sourceTree = "<group>"; };
+		EECB4EFAEB729882D4B7CD58 /* StarlinkDemoDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarlinkDemoDataSource.swift; sourceTree = "<group>"; };
+		EF1136EC514E4D89AB5AC051 /* StarBarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarBarApp.swift; sourceTree = "<group>"; };
+		F0509F683B1E3305AF614CE0 /* dish_hp_flat.glb */ = {isa = PBXFileReference; path = dish_hp_flat.glb; sourceTree = "<group>"; };
+		F2BA0AE97CB458C851910049 /* StarBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StarBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F50A55D7F55236544F9DE64A /* StarBarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarBarStore.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		11F9E0CD182D732766BEA9D7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				49F5B81E275C3A590E9D4442 /* SwiftProtobuf in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EC2F81AFF0CCBEE6C34AB463 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D9F30D889C628414181A4A5C /* SwiftProtobuf in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0F09E2FFB33CA49E95D57D2D /* status */ = {
+			isa = PBXGroup;
+			children = (
+				991F22CD3E9E2FABB8912AA0 /* status.pb.swift */,
+			);
+			path = status;
+			sourceTree = "<group>";
+		};
+		2521B2DFE5CB73CCEA978128 /* StarBarTests */ = {
+			isa = PBXGroup;
+			children = (
+				7621EF9A9217315E5FDBE8EE /* MenuBarDisplayModeTests.swift */,
+				2728B77597828DC959DC5C05 /* SnapshotHarnessTests.swift */,
+				ABA5070A528F015AC9E1344F /* StarBarLicenseControllerTests.swift */,
+				C9CB79DE864E6E6A5D308192 /* StarBarTests.swift */,
+				5025524397643A0AEC2899B4 /* StarBarUpdateCheckerTests.swift */,
+				A7E5779890C732B6864CDAC7 /* StarlinkAPIClientLiveTests.swift */,
+				E06B4800B498E9AD3800B0DE /* StarlinkMapperTests.swift */,
+				3AE88A842F7227EA1F689C09 /* StarlinkNativeTransportTests.swift */,
+				8A0081F2910DB0641AA3D540 /* Fixtures */,
+			);
+			path = StarBarTests;
+			sourceTree = "<group>";
+		};
+		2709C45EC4E4D6424EDEC397 /* integrations */ = {
+			isa = PBXGroup;
+			children = (
+				D4F5E0FDB9C893964057710A /* rate_limit_reason.pb.swift */,
+			);
+			path = integrations;
+			sourceTree = "<group>";
+		};
+		4703B8C51EBEBCFF2DE9AEAF /* common */ = {
+			isa = PBXGroup;
+			children = (
+				D7F17690208738104658FB45 /* time.pb.swift */,
+			);
+			path = common;
+			sourceTree = "<group>";
+		};
+		48C3437371A8F45EFA1AB5AC = {
+			isa = PBXGroup;
+			children = (
+				6B85AEC629512D90F27A8AAA /* StarBar */,
+				2521B2DFE5CB73CCEA978128 /* StarBarTests */,
+				FB9122A950F9E487E7C43531 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4D778B14C82CABA29F3378FF /* unlock */ = {
+			isa = PBXGroup;
+			children = (
+				9F4541398B394177BDF28CB7 /* service.pb.swift */,
+			);
+			path = unlock;
+			sourceTree = "<group>";
+		};
+		5DF8A8D5F7237971415BD8AA /* services */ = {
+			isa = PBXGroup;
+			children = (
+				4D778B14C82CABA29F3378FF /* unlock */,
+			);
+			path = services;
+			sourceTree = "<group>";
+		};
+		6B54EF8E8D5800361CAD507A /* network */ = {
+			isa = PBXGroup;
+			children = (
+				E92F6EC4D1F4B623C5DBA589 /* ut_disablement_codes.pb.swift */,
+			);
+			path = network;
+			sourceTree = "<group>";
+		};
+		6B85AEC629512D90F27A8AAA /* StarBar */ = {
+			isa = PBXGroup;
+			children = (
+				C83AC42235FDE55BC6FFE234 /* AppDelegate.swift */,
+				523DCF25771374E698DECE74 /* AppInfo.swift */,
+				0BF7128A15B497E65B1174F5 /* Assets.xcassets */,
+				432D6398872CCAA5FB57F34B /* ChartViews.swift */,
+				17B14EE25E87FA62C278E77D /* DiagnosticsViews.swift */,
+				6917273031D7365622280797 /* EventMonitor.swift */,
+				0BE2D3785D131F92831BF75D /* HardwareModelsView.swift */,
+				085BEE107173416F1DF632A1 /* Info.plist */,
+				0ABFE80B55D74A8C19E109AB /* LicenseKeyViews.swift */,
+				DE88525B062F894B4C84F798 /* MenuBarDisplayMode.swift */,
+				7A124A1182C97D349BABB3F0 /* MenuBarDisplayPicker.swift */,
+				80B54059FF4C5E9AB186846A /* MenuBarStatusPanel.swift */,
+				4F19C21F0BCD99BD0456CFD4 /* ObstructionMapView.swift */,
+				7562468BEE38CD6BCF68E5E6 /* SettingsView.swift */,
+				E725B6364D4AFC2C388596C5 /* StarBar.icns */,
+				EF1136EC514E4D89AB5AC051 /* StarBarApp.swift */,
+				5DFABE1348B28232B68468FB /* StarBarAppSettings.swift */,
+				D05233EC807D4F65F05D504F /* StarBarFonts.swift */,
+				4986FE7D2B906B928746CE66 /* StarBarLicenseController.swift */,
+				E3ED953F6C5780AA573D6157 /* StarBarRootView.swift */,
+				F50A55D7F55236544F9DE64A /* StarBarStore.swift */,
+				8B78083091A1CBAE120EF527 /* StarBarTheme.swift */,
+				C680C89711AF5B3D86F79632 /* StarBarUpdateChecker.swift */,
+				2F6D93E101C1EDC150FC6F6B /* StarlinkAPIClient.swift */,
+				EECB4EFAEB729882D4B7CD58 /* StarlinkDemoDataSource.swift */,
+				9818D37A32D814E45A8315BE /* StarlinkModels.swift */,
+				48FCF9B41851896B900A11FC /* StarlinkSpeedTestRunner.swift */,
+				B76BA0D62533941B3E192F0D /* StatusBarController.swift */,
+				8311E39D5EA546B621FF8C96 /* Fonts */,
+				ED4B0AE3C74C551A36D75262 /* Generated */,
+				ED723308535F520398E474D0 /* HardwareModels */,
+			);
+			path = StarBar;
+			sourceTree = "<group>";
+		};
+		8311E39D5EA546B621FF8C96 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				B8933945D906FCEFDEB0A381 /* NeoDIN-Bold.otf */,
+				51150E88D03D0B5F2FE1A9C5 /* NeoDIN-Regular.otf */,
+				47656555A434FB1B4E8E1718 /* RobotoMono.ttf */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
+		8A0081F2910DB0641AA3D540 /* Fixtures */ = {
+			isa = PBXGroup;
+			children = (
+				D8FE494778D04FC775B4B6EC /* StarlinkGrpcurl */,
+			);
+			path = Fixtures;
+			sourceTree = "<group>";
+		};
+		99405D22E2CA48D7FB6CAC2E /* device */ = {
+			isa = PBXGroup;
+			children = (
+				5A5CF850AB3029B9722CAE53 /* account_shard.pb.swift */,
+				86A73B8BA2C2D217B9CDEA16 /* command.pb.swift */,
+				55B2B7C529309EF94C94A7AE /* common.pb.swift */,
+				9C37A9AC1557949A03AE5A2D /* device.pb.swift */,
+				2F48A6F389866134E91D0908 /* dish_config.pb.swift */,
+				1896E83282D4BDB034421FE3 /* dish.pb.swift */,
+				056BD5B7FCA7F41AD6481D57 /* gnss.pb.swift */,
+				291429B8498163D8E6F3FD02 /* rssi_scan.pb.swift */,
+				A711085FB4E08F09D99C99B3 /* transceiver.pb.swift */,
+				BD56AF8CA6721C359CE9604C /* wifi_config.pb.swift */,
+				67665AF077D58F7398433A4E /* wifi_util.pb.swift */,
+				C1C5EFF0DB48CF689756E9B0 /* wifi.pb.swift */,
+				5DF8A8D5F7237971415BD8AA /* services */,
+			);
+			path = device;
+			sourceTree = "<group>";
+		};
+		A1786463DC7EEA963D253EF9 /* StarlinkProtos */ = {
+			isa = PBXGroup;
+			children = (
+				F5E56930058D149FE3896037 /* spacex_api */,
+			);
+			path = StarlinkProtos;
+			sourceTree = "<group>";
+		};
+		ADB8B01B34F717157A83976B /* satellites */ = {
+			isa = PBXGroup;
+			children = (
+				6B54EF8E8D5800361CAD507A /* network */,
+			);
+			path = satellites;
+			sourceTree = "<group>";
+		};
+		B158AABC6FB9E3AE6DCAE189 /* common */ = {
+			isa = PBXGroup;
+			children = (
+				0F09E2FFB33CA49E95D57D2D /* status */,
+			);
+			path = common;
+			sourceTree = "<group>";
+		};
+		C6D6BE68FF997C4380EFF249 /* telemetron */ = {
+			isa = PBXGroup;
+			children = (
+				CFB8F04CAACAE9CA293C673E /* public */,
+			);
+			path = telemetron;
+			sourceTree = "<group>";
+		};
+		CFB8F04CAACAE9CA293C673E /* public */ = {
+			isa = PBXGroup;
+			children = (
+				4703B8C51EBEBCFF2DE9AEAF /* common */,
+				2709C45EC4E4D6424EDEC397 /* integrations */,
+			);
+			path = public;
+			sourceTree = "<group>";
+		};
+		D8FE494778D04FC775B4B6EC /* StarlinkGrpcurl */ = {
+			isa = PBXGroup;
+			children = (
+				31067D21139B8E7F525E9AF1 /* dish_dish_get_obstruction_map.json */,
+				3B0A56146BD7E66D385A261B /* dish_get_history.json */,
+				A7F1A5CC072DB0D994850306 /* dish_get_status.json */,
+				BA3EF2CB719F5BB22F8D4A6A /* router_get_status.json */,
+				4A84477E21C58DC2581972F4 /* router_wifi_get_clients.json */,
+			);
+			path = StarlinkGrpcurl;
+			sourceTree = "<group>";
+		};
+		ED4B0AE3C74C551A36D75262 /* Generated */ = {
+			isa = PBXGroup;
+			children = (
+				A1786463DC7EEA963D253EF9 /* StarlinkProtos */,
+			);
+			path = Generated;
+			sourceTree = "<group>";
+		};
+		ED723308535F520398E474D0 /* HardwareModels */ = {
+			isa = PBXGroup;
+			children = (
+				9FF45571F11E750E67EBB156 /* BufferGeometryUtils.js */,
+				F0509F683B1E3305AF614CE0 /* dish_hp_flat.glb */,
+				3BC0D3F18C30A7C11EB57C19 /* dish_hp.glb */,
+				970425E0A10DC973CB4194BC /* dish_hpv4.glb */,
+				6F619163316DA862FB4ACCBA /* dish_mini_stickerless.glb */,
+				B6E3F74ECE74DEF908B79779 /* dish_mini.glb */,
+				AD5D757E6FFCE8FD4BD3685A /* dish_v2.glb */,
+				A21EE8CB7DA84BB515D762DF /* dish_v3.glb */,
+				622A0BF62ADE00D834618628 /* dish_v4.glb */,
+				7814E251B2E8148F3D6E4000 /* GLTFLoader.js */,
+				BE8188CA95C9DB2EA6921F56 /* router_gen1.glb */,
+				2BF535AD482CD5654A8F7F2D /* router_gen2.glb */,
+				3E7076ECF882696BA77A1AF8 /* router_gen3.glb */,
+				00D470BDA8C1B2A52F24FE52 /* router_mini1.glb */,
+				57BE8E728D76D2FF73BDC103 /* three.module.js */,
+			);
+			path = HardwareModels;
+			sourceTree = "<group>";
+		};
+		F5E56930058D149FE3896037 /* spacex_api */ = {
+			isa = PBXGroup;
+			children = (
+				B158AABC6FB9E3AE6DCAE189 /* common */,
+				99405D22E2CA48D7FB6CAC2E /* device */,
+				ADB8B01B34F717157A83976B /* satellites */,
+				C6D6BE68FF997C4380EFF249 /* telemetron */,
+			);
+			path = spacex_api;
+			sourceTree = "<group>";
+		};
+		FB9122A950F9E487E7C43531 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F2BA0AE97CB458C851910049 /* StarBar.app */,
+				251859828A45BC1EB2710CA4 /* StarBarTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D163142CEE9C0C051292D54B /* StarBar */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9854658343C91DC5B16287B7 /* Build configuration list for PBXNativeTarget "StarBar" */;
+			buildPhases = (
+				49F6DC822F7C194C958C8363 /* Sources */,
+				3E5AABF29C9C2C132841BE06 /* Resources */,
+				EC2F81AFF0CCBEE6C34AB463 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = StarBar;
+			packageProductDependencies = (
+				7BA857B42CB656CE388D58DB /* SwiftProtobuf */,
+			);
+			productName = StarBar;
+			productReference = F2BA0AE97CB458C851910049 /* StarBar.app */;
+			productType = "com.apple.product-type.application";
+		};
+		DF2B419EAC1B323B12C72E3B /* StarBarTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 509EF958B42FB98C1AD4F7C1 /* Build configuration list for PBXNativeTarget "StarBarTests" */;
+			buildPhases = (
+				B22C49755ED4E6C5A62AE106 /* Sources */,
+				E88A734A26E74FC46F7B62A5 /* Resources */,
+				11F9E0CD182D732766BEA9D7 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FDD6C26D3AA23FCD701C06AA /* PBXTargetDependency */,
+			);
+			name = StarBarTests;
+			packageProductDependencies = (
+				20D5F96AB421554283A3B696 /* SwiftProtobuf */,
+			);
+			productName = StarBarTests;
+			productReference = 251859828A45BC1EB2710CA4 /* StarBarTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2700B9530817E2C91177E809 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					D163142CEE9C0C051292D54B = {
+						DevelopmentTeam = HQ58J8P5M8;
+						ProvisioningStyle = Automatic;
+					};
+					DF2B419EAC1B323B12C72E3B = {
+						DevelopmentTeam = HQ58J8P5M8;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 559130CAF31B6897EEFFB17C /* Build configuration list for PBXProject "StarBar" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 48C3437371A8F45EFA1AB5AC;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				E3F40E46B519E81B2A02E44F /* XCRemoteSwiftPackageReference "swift-protobuf" */,
+			);
+			preferredProjectObjectVersion = 54;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D163142CEE9C0C051292D54B /* StarBar */,
+				DF2B419EAC1B323B12C72E3B /* StarBarTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3E5AABF29C9C2C132841BE06 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C072F49172BB1A751F5AA8A9 /* Assets.xcassets in Resources */,
+				E375684E86E10A62E8AB84C6 /* BufferGeometryUtils.js in Resources */,
+				50D20B5787C8415F1D6CEA37 /* GLTFLoader.js in Resources */,
+				E962CF7986A53938C66AAF49 /* NeoDIN-Bold.otf in Resources */,
+				B04704C3D520C272273C99FF /* NeoDIN-Regular.otf in Resources */,
+				92991CC4D8AC9072EF568A1B /* RobotoMono.ttf in Resources */,
+				E253B68CDE89012A32D731A0 /* StarBar.icns in Resources */,
+				847DFBB16F8E8666F5BBB380 /* dish_hp.glb in Resources */,
+				5211455182DE18437982B4AF /* dish_hp_flat.glb in Resources */,
+				1F81F68561FBA0E2EAD8F3F4 /* dish_hpv4.glb in Resources */,
+				80A8B5B21E4B3804FB49924A /* dish_mini.glb in Resources */,
+				E4CB1BBE14632AAF3662AA4A /* dish_mini_stickerless.glb in Resources */,
+				BF28AA0B850026C8E4C1F7ED /* dish_v2.glb in Resources */,
+				0C6E4ED9C9D39C6EAD44BD59 /* dish_v3.glb in Resources */,
+				432EE265233D460D53C2C856 /* dish_v4.glb in Resources */,
+				9D8F621613C32CA5D69DDB63 /* router_gen1.glb in Resources */,
+				72D3209FB061C54A119ED439 /* router_gen2.glb in Resources */,
+				6D775D1C6F3A7E9589078DB4 /* router_gen3.glb in Resources */,
+				11DA74D7367A1C51E7118FC2 /* router_mini1.glb in Resources */,
+				2397A12FF7271EAE7B9B5C8E /* three.module.js in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E88A734A26E74FC46F7B62A5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A6388A9C16590D4E2949C8DE /* dish_dish_get_obstruction_map.json in Resources */,
+				F492FFA11044AD61CAA9B34C /* dish_get_history.json in Resources */,
+				ED8FE700745A4DEA9A70A53A /* dish_get_status.json in Resources */,
+				C7DF34ACD39940DE1B5CE539 /* router_get_status.json in Resources */,
+				5AAFBAC3BA0A601A99AC1AFA /* router_wifi_get_clients.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		49F6DC822F7C194C958C8363 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				28041B20FED3F2FC95E277DF /* AppDelegate.swift in Sources */,
+				8A33F98C6A0AE6F5D31786F2 /* AppInfo.swift in Sources */,
+				17B411405E1B9903B7B09EC4 /* ChartViews.swift in Sources */,
+				1E82DE148BA8F48CE9C7B098 /* DiagnosticsViews.swift in Sources */,
+				D4E213D0896698753B6D7C53 /* EventMonitor.swift in Sources */,
+				98B2E43F04ADCA9949FDEFAC /* HardwareModelsView.swift in Sources */,
+				0459C69888BE0C7F1B93D648 /* LicenseKeyViews.swift in Sources */,
+				C7021563BB6BD0CD15AB4764 /* MenuBarDisplayMode.swift in Sources */,
+				6AA78716D6C4DAB08B3E9130 /* MenuBarDisplayPicker.swift in Sources */,
+				43F2A72DE8578E6CD6FC9CDA /* MenuBarStatusPanel.swift in Sources */,
+				73C9CD47C0285285BBB91F97 /* ObstructionMapView.swift in Sources */,
+				E38B7C452BED573825C5270A /* SettingsView.swift in Sources */,
+				95B135056F281A3F194133B5 /* StarBarApp.swift in Sources */,
+				E79C9E3519729D05EE9F67C9 /* StarBarAppSettings.swift in Sources */,
+				9D70144D250D5B4FA5DA8A44 /* StarBarFonts.swift in Sources */,
+				20B5C56B3D0A803CC40F03BC /* StarBarLicenseController.swift in Sources */,
+				F9245A7A61DAF8D5BDBDF7ED /* StarBarRootView.swift in Sources */,
+				22794800F0315C9588D71576 /* StarBarStore.swift in Sources */,
+				5C196DBADBC9B1DA7C8BAE76 /* StarBarTheme.swift in Sources */,
+				B7A90DE747F79A83EF0EE7BF /* StarBarUpdateChecker.swift in Sources */,
+				F7C10302A03B59C20AF735B5 /* StarlinkAPIClient.swift in Sources */,
+				530819F915848F3CA36D2A1E /* StarlinkDemoDataSource.swift in Sources */,
+				B5607BE3DA7A113E5D97981C /* StarlinkModels.swift in Sources */,
+				A945D9FF24DE2DA29E969EFD /* StarlinkSpeedTestRunner.swift in Sources */,
+				2E0C6CFD46865F9ED1E8276E /* StatusBarController.swift in Sources */,
+				0E2C837F6AE63AFDDCCFB9E8 /* account_shard.pb.swift in Sources */,
+				D9A8031F48C6FA43C7D35C2A /* command.pb.swift in Sources */,
+				F9411F25D9A34B0A260B1F75 /* common.pb.swift in Sources */,
+				A0F5B55A460FE31D7012822F /* device.pb.swift in Sources */,
+				14A218BE1AA865CDC78B5B61 /* dish.pb.swift in Sources */,
+				D663D716F93A347BFDDC7157 /* dish_config.pb.swift in Sources */,
+				752714CE3356FF93245023DE /* gnss.pb.swift in Sources */,
+				298D599081D352EDE007E527 /* rate_limit_reason.pb.swift in Sources */,
+				35933D9420557A7D899136F9 /* rssi_scan.pb.swift in Sources */,
+				4BBD82057A70AB11FCD51D5A /* service.pb.swift in Sources */,
+				860FEEB7F08D0A75D251C80A /* status.pb.swift in Sources */,
+				7A39404451825BBA5BDE83ED /* time.pb.swift in Sources */,
+				9DBE080EFC3BD2B97168518B /* transceiver.pb.swift in Sources */,
+				ED5AF4A52866AABBA58B9A44 /* ut_disablement_codes.pb.swift in Sources */,
+				E0B25656AFE3F99D2F6EB25C /* wifi.pb.swift in Sources */,
+				8574F088F3003CF4CE4DB5BB /* wifi_config.pb.swift in Sources */,
+				04096751A95E4036F5C75DE2 /* wifi_util.pb.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B22C49755ED4E6C5A62AE106 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D76232309FA8BBE1808CDF6D /* MenuBarDisplayModeTests.swift in Sources */,
+				D2248F5C7144FBF4187612E7 /* SnapshotHarnessTests.swift in Sources */,
+				5B4FCEFC12E26C222FD624EA /* StarBarLicenseControllerTests.swift in Sources */,
+				5D535499D6AFF4B803217F83 /* StarBarTests.swift in Sources */,
+				1A0B02C202FF730AB4C67128 /* StarBarUpdateCheckerTests.swift in Sources */,
+				DF0D0486586CEBA2B3091F49 /* StarlinkAPIClientLiveTests.swift in Sources */,
+				B396CE213253B1F685B7149B /* StarlinkMapperTests.swift in Sources */,
+				EE2063F75C04A9BA3B8F88F4 /* StarlinkNativeTransportTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		FDD6C26D3AA23FCD701C06AA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D163142CEE9C0C051292D54B /* StarBar */;
+			targetProxy = 2B523C4543A564536FE52EAB /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		10F1312F1C23B4566FDE09D0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = HQ58J8P5M8;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.brian.starbar.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/StarBar.app/Contents/MacOS/StarBar";
+			};
+			name = Debug;
+		};
+		48C9345FFC874861FEA22920 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = HQ58J8P5M8;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = StarBar/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.brian.starbar;
+				PRODUCT_NAME = StarBar;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		77DD38BA1C17B308B8FF6084 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = HQ58J8P5M8;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = StarBar/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.brian.starbar;
+				PRODUCT_NAME = StarBar;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		88C0ACEA4C3EA89C11FCF464 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		9EBB25D4F6E43C165F31807C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		F5D72BA6615FEB39DD93A4B8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = HQ58J8P5M8;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.brian.starbar.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/StarBar.app/Contents/MacOS/StarBar";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		509EF958B42FB98C1AD4F7C1 /* Build configuration list for PBXNativeTarget "StarBarTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				10F1312F1C23B4566FDE09D0 /* Debug */,
+				F5D72BA6615FEB39DD93A4B8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		559130CAF31B6897EEFFB17C /* Build configuration list for PBXProject "StarBar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9EBB25D4F6E43C165F31807C /* Debug */,
+				88C0ACEA4C3EA89C11FCF464 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9854658343C91DC5B16287B7 /* Build configuration list for PBXNativeTarget "StarBar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				77DD38BA1C17B308B8FF6084 /* Debug */,
+				48C9345FFC874861FEA22920 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		E3F40E46B519E81B2A02E44F /* XCRemoteSwiftPackageReference "swift-protobuf" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-protobuf.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.38.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		20D5F96AB421554283A3B696 /* SwiftProtobuf */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E3F40E46B519E81B2A02E44F /* XCRemoteSwiftPackageReference "swift-protobuf" */;
+			productName = SwiftProtobuf;
+		};
+		7BA857B42CB656CE388D58DB /* SwiftProtobuf */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E3F40E46B519E81B2A02E44F /* XCRemoteSwiftPackageReference "swift-protobuf" */;
+			productName = SwiftProtobuf;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 2700B9530817E2C91177E809 /* Project object */;
+}

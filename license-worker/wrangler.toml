@@ -1,0 +1,46 @@
+name = "starbar-license"
+main = "src/index.ts"
+compatibility_date = "2026-05-15"
+account_id = "f0b125eb8ba8735c5e1c633fc79b2fa9"
+upload_source_maps = true
+
+routes = [
+  { pattern = "license.starbar.app", custom_domain = true },
+  { pattern = "starbar.app/purchase/success*", zone_name = "starbar.app" }
+]
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 1
+
+[assets]
+directory = "./admin/dist"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "starbar-license"
+database_id = "94aff385-8e84-48a4-bcf7-1179864b74df"
+migrations_dir = "migrations"
+
+[[send_email]]
+name = "SEND_LICENSE_EMAIL"
+remote = true
+
+[vars]
+STRIPE_API_BASE_URL = "https://api.stripe.com"
+STRIPE_ANNUAL_PRICE_ID = "price_1TeJUDHNtOpw9OBVYUPNNtYo"
+STRIPE_FOUNDERS_PRICE_ID = "price_1TeJUDHNtOpw9OBVrOoSNCmv"
+STRIPE_TEST_ANNUAL_PRICE_ID = "price_1TeJUDHNtOpw9OBVYUPNNtYo"
+STRIPE_TEST_FOUNDERS_PRICE_ID = "price_1TeJUDHNtOpw9OBVrOoSNCmv"
+STRIPE_LIVE_ANNUAL_PRICE_ID = "price_1TeMr9HQdZQbVLHyDHFtudby"
+STRIPE_LIVE_FOUNDERS_PRICE_ID = "price_1TeNSaHQdZQbVLHygrAISE7w"
+STRIPE_LIVE_FOUNDERS_COUPON_ID = "fcUApOTl"
+STRIPE_CHECKOUT_SUCCESS_URL = "https://starbar.app/purchase/success?session_id={CHECKOUT_SESSION_ID}"
+STRIPE_CHECKOUT_CANCEL_URL = "https://starbar.app/purchase?checkout=cancelled"
+LICENSE_STATUS_SIGNING_KEY_ID = "starbar-license-status-2026-06-03"

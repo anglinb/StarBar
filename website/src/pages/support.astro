@@ -1,0 +1,401 @@
+---
+import Base from "../layouts/Base.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+
+const INBOX_FORM_ENDPOINT =
+  import.meta.env.PUBLIC_INBOX_FORM_ENDPOINT ??
+  "/api/support";
+const TURNSTILE_SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
+const DOWNLOAD_URL = "/api/download/latest";
+---
+
+<Base
+  title="Support - StarBar"
+  description="Contact StarBar support for beta access, bug reports, Starlink telemetry questions, and macOS menu bar app feedback."
+>
+  <SiteHeader active="support" />
+
+  <main class="support">
+    <section class="support-inner">
+      <div class="support-copy">
+        <span class="eyebrow">Support</span>
+        <h1>Send StarBar a signal.</h1>
+        <p>
+          Ask for beta access, report a telemetry mismatch, or send a feature
+          request. Include your Starlink hardware model and macOS version when
+          it is relevant.
+        </p>
+        <div class="support-actions">
+          <a class="support-button support-button-primary" href={DOWNLOAD_URL}>Download</a>
+          <a class="support-button support-button-secondary" href="/purchase/">Get StarBar</a>
+        </div>
+        <div class="support-note">
+          <span class="section-label">Useful context</span>
+          <ul>
+            <li>Starlink model: Mini, Standard, or High Performance.</li>
+            <li>Router setup: built-in, separate router, bypass mode, or mesh.</li>
+            <li>Which StarBar screen or menu bar mode looked wrong.</li>
+          </ul>
+        </div>
+      </div>
+
+      <form
+        class="support-form"
+        action={INBOX_FORM_ENDPOINT}
+        method="POST"
+      >
+        <input type="hidden" name="subject" value="StarBar support request" />
+        <input type="hidden" name="source" value="starbar.app/support" />
+        <input type="text" name="_honey" class="honeypot" tabindex="-1" autocomplete="off" />
+
+        <label class="field">
+          <span>Name</span>
+          <input type="text" name="name" required autocomplete="name" placeholder="Pat Doe" />
+        </label>
+
+        <label class="field">
+          <span>Email</span>
+          <input type="email" name="email" required autocomplete="email" placeholder="you@example.com" />
+        </label>
+
+        <label class="field">
+          <span>Message</span>
+          <textarea name="message" required rows="8" placeholder="Tell us what you are seeing."></textarea>
+        </label>
+
+        {
+          TURNSTILE_SITE_KEY ? (
+            <div
+              class="cf-turnstile"
+              data-sitekey={TURNSTILE_SITE_KEY}
+              data-action="contact"
+              data-theme="dark"
+            />
+          ) : null
+        }
+
+        <button type="submit">Send message</button>
+        <p class="fineprint">
+          By sending, you agree to be contacted at the email above about your request.
+        </p>
+      </form>
+
+      <div class="thanks" id="thanks" hidden>
+        <span class="section-label">Received</span>
+        <h2>Message sent.</h2>
+        <p>Thanks. We will reply to the email you provided.</p>
+        <a href="/">Back home</a>
+      </div>
+    </section>
+  </main>
+
+  <script is:inline>
+    (function () {
+      var form = document.querySelector(".support-form");
+      var thanks = document.getElementById("thanks");
+
+      try {
+        var params = new URLSearchParams(window.location.search);
+        if (params.get("sent") === "1") {
+          if (form) form.hidden = true;
+          if (thanks) thanks.hidden = false;
+        }
+      } catch (error) {}
+
+      if (!form) return;
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        var button = form.querySelector("button[type='submit']");
+        var fineprint = form.querySelector(".fineprint");
+        var originalText = button ? button.textContent : "";
+        var data = new FormData(form);
+
+        if (data.get("_honey")) return;
+
+        if (button) {
+          button.disabled = true;
+          button.textContent = "Sending...";
+        }
+        if (fineprint) {
+          fineprint.textContent = "Sending your message...";
+        }
+
+        fetch(form.action, {
+          body: data,
+          method: "POST",
+        })
+          .then(function (response) {
+            if (!response.ok) throw new Error("Support request failed.");
+            if (form) form.hidden = true;
+            if (thanks) thanks.hidden = false;
+            try {
+              window.history.replaceState({}, "", "/support/?sent=1");
+            } catch (error) {}
+          })
+          .catch(function () {
+            if (button) {
+              button.disabled = false;
+              button.textContent = originalText || "Send message";
+            }
+            if (fineprint) {
+              fineprint.textContent = "Message could not be sent. Please try again.";
+            }
+            if (window.turnstile) {
+              window.turnstile.reset();
+            }
+          });
+      });
+    })();
+  </script>
+  {TURNSTILE_SITE_KEY ? <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script> : null}
+</Base>
+
+<style>
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(5, 5, 5, 0.82);
+    border-bottom: 1px solid var(--hairline);
+    backdrop-filter: blur(18px) saturate(150%);
+  }
+
+  .topbar-inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    min-height: 68px;
+    padding: 0 var(--space-l);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-m);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+    font-size: 19px;
+    font-weight: 700;
+  }
+
+  .topnav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-l);
+  }
+
+  .topnav a {
+    color: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .topnav a:hover,
+  .topnav a[aria-current="page"] {
+    color: var(--ink);
+  }
+
+  .support {
+    padding: clamp(42px, 8vw, 88px) var(--space-l);
+    background:
+      linear-gradient(rgba(244, 244, 241, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(244, 244, 241, 0.035) 1px, transparent 1px),
+      var(--bg);
+    background-size: 44px 44px;
+  }
+
+  .support-inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    display: grid;
+    gap: var(--space-2xl);
+    align-items: start;
+  }
+
+  @media (min-width: 900px) {
+    .support-inner {
+      grid-template-columns: 0.9fr 1.1fr;
+    }
+  }
+
+  .support-copy h1 {
+    margin: var(--space-s) 0 var(--space-l);
+    color: var(--ink);
+    font-size: clamp(44px, 7vw, 86px);
+    line-height: 0.9;
+    letter-spacing: 0;
+  }
+
+  .support-copy p {
+    max-width: 54ch;
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 18px;
+    line-height: 1.6;
+  }
+
+  .support-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s);
+    margin-top: var(--space-xl);
+  }
+
+  .support-button {
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-m);
+    padding: 0 18px;
+    font-weight: 700;
+    transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+  }
+
+  .support-button:hover {
+    transform: translateY(-2px);
+  }
+
+  .support-button-primary {
+    color: var(--black);
+    background: var(--ink);
+    border: 1px solid var(--ink);
+  }
+
+  .support-button-primary:hover {
+    color: var(--black);
+  }
+
+  .support-button-secondary {
+    color: var(--ink);
+    border: 1px solid var(--hairline-strong);
+    background: rgba(244, 244, 241, 0.04);
+  }
+
+  .support-button-secondary:hover {
+    background: rgba(244, 244, 241, 0.07);
+    border-color: rgba(244, 244, 241, 0.34);
+  }
+
+  .support-note {
+    margin-top: var(--space-xl);
+    padding: var(--space-l);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background: var(--surface);
+  }
+
+  .support-note ul {
+    margin: var(--space-m) 0 0;
+    padding-left: 18px;
+    color: var(--ink-2);
+  }
+
+  .support-note li {
+    margin-bottom: var(--space-xs);
+  }
+
+  .support-form,
+  .thanks {
+    display: grid;
+    gap: var(--space-m);
+    padding: clamp(22px, 4vw, 34px);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background: rgba(17, 17, 17, 0.96);
+    box-shadow: var(--shadow-panel);
+  }
+
+  .honeypot {
+    display: none;
+  }
+
+  .field {
+    display: grid;
+    gap: var(--space-xs);
+  }
+
+  .field span {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-m);
+    background: var(--bg);
+    color: var(--ink);
+    padding: 12px 13px;
+  }
+
+  textarea {
+    min-height: 160px;
+    resize: vertical;
+  }
+
+  input:focus,
+  textarea:focus {
+    outline: 2px solid rgba(214, 141, 56, 0.45);
+    outline-offset: 2px;
+    border-color: rgba(214, 141, 56, 0.7);
+  }
+
+  button,
+  .thanks a {
+    min-height: 48px;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-m);
+    background: var(--ink);
+    color: var(--black);
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 18px;
+  }
+
+  .fineprint {
+    margin: 0;
+    color: var(--ink-3);
+    font-size: 12px;
+  }
+
+  .thanks h2 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 34px;
+  }
+
+  .thanks p {
+    margin: 0 0 var(--space-m);
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 700px) {
+    .topbar-inner {
+      align-items: flex-start;
+      flex-direction: column;
+      justify-content: center;
+      padding-block: var(--space-s);
+    }
+
+    .topnav {
+      width: 100%;
+      gap: 0 var(--space-m);
+    }
+
+    .support-button {
+      width: 100%;
+    }
+  }
+</style>

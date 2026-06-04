@@ -1,0 +1,77 @@
+---
+import Legal from "../layouts/Legal.astro";
+---
+
+<Legal
+  title="Privacy Policy - StarBar"
+  heading="StarBar privacy policy"
+  effective="June 3, 2026"
+  description="How StarBar handles local Starlink telemetry, support requests, diagnostics, and website data."
+>
+  <p>
+    This policy describes how <strong>StarBar</strong> handles information in
+    the macOS app and on the website at <code>starbar.app</code>. StarBar is a
+    native menu bar utility for reading Starlink telemetry on your local network.
+  </p>
+
+  <h2>Local Starlink telemetry</h2>
+  <p>
+    StarBar reads diagnostic data exposed by Starlink hardware on your local
+    network, including latency, ping success, throughput, outage events, power
+    draw, obstruction state, router clients, device information, and radio or
+    interface stats when those fields are available.
+  </p>
+  <p>
+    This telemetry is processed on your Mac for display in the app. The core app
+    experience does not require a StarBar account.
+  </p>
+
+  <h2>What StarBar does not collect</h2>
+  <ul>
+    <li>Your browsing history, messages, files, contacts, microphone, camera, or location.</li>
+    <li>Your Starlink account password.</li>
+    <li>Your router client list for resale, advertising, or profiling.</li>
+    <li>Data for training AI models.</li>
+  </ul>
+
+  <h2>Support requests</h2>
+  <p>
+    If you contact support, we receive the name, email address, message, and any
+    device or diagnostic context you choose to include. We use that information
+    only to reply and troubleshoot your request.
+  </p>
+
+  <h2>Website data</h2>
+  <p>
+    The website uses Google Analytics to understand aggregate site usage, such
+    as pages viewed, referral sources, device and browser information, and
+    approximate region. Hosting providers may also process ordinary request
+    metadata, such as IP address, user agent, URL, and timestamp, to serve the
+    site securely and understand operational issues.
+  </p>
+
+  <h2>Data sharing</h2>
+  <p>
+    We do not sell personal information. We do not share StarBar usage data with
+    advertisers or data brokers.
+  </p>
+
+  <h2>Data retention</h2>
+  <p>
+    Support emails are retained as long as needed to resolve the request and
+    maintain a reasonable support history. Local telemetry shown by the app is
+    stored on your Mac according to the app's local history behavior and can be
+    removed by deleting the app data.
+  </p>
+
+  <h2>Changes</h2>
+  <p>
+    We may update this policy as StarBar evolves. Material changes will be
+    reflected by updating the effective date above.
+  </p>
+
+  <h2>Contact</h2>
+  <p>
+    Questions about this policy can be sent through the <a href="/support/">support page</a>.
+  </p>
+</Legal>

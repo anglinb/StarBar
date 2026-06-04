@@ -1,0 +1,696 @@
+---
+import Base from "./Base.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SeoBreadcrumbs from "../components/SeoBreadcrumbs.astro";
+import SeoCta from "../components/SeoCta.astro";
+import SignalTiles from "../components/SignalTiles.astro";
+import type { SeoPageBase } from "../data/seoPages";
+
+interface BreadcrumbItem {
+  label: string;
+  href: string;
+}
+
+export interface Props {
+  page: SeoPageBase;
+  active: "features" | "resources" | "starbar";
+  breadcrumbs: BreadcrumbItem[];
+  structuredData?: Record<string, unknown>[];
+}
+
+const { page, active, breadcrumbs, structuredData = [] } = Astro.props;
+const isGuide = page.kind === "resource";
+---
+
+<Base
+  title={page.title}
+  description={page.description}
+  ogType={isGuide ? "article" : "website"}
+  structuredData={structuredData}
+>
+  <SiteHeader active={active} />
+
+  <main class="seo-page">
+    <SeoBreadcrumbs items={breadcrumbs} />
+
+    <section class="seo-hero">
+      <div class="seo-hero-copy">
+        <span class="eyebrow">{page.eyebrow}</span>
+        <h1>{page.h1}</h1>
+        <p>{page.lede}</p>
+        <div class="seo-hero-actions">
+          <a
+            class="site-button site-button-primary"
+            href="/api/download/latest"
+            data-analytics-event="downloadButton_click"
+            data-analytics-param-cta-location={`${page.path}:hero`}
+          >
+            {page.primaryCta}
+          </a>
+          <a
+            class="site-button"
+            href="/purchase/"
+            data-analytics-event="purchaseButton_click"
+            data-analytics-param-cta-location={`${page.path}:hero`}
+          >
+            {page.secondaryCta ?? "Get StarBar"}
+          </a>
+        </div>
+      </div>
+
+      <div class="seo-hero-panel">
+        {page.heroImage ? (
+          <picture>
+            <source type="image/webp" srcset={page.heroImage.src.replace(/\.png$/, ".webp")} />
+            <img src={page.heroImage.src} alt={page.heroImage.alt} width="860" height="1240" loading="eager" decoding="async" />
+          </picture>
+        ) : (
+          <div class="signal-console" aria-hidden="true">
+            <span class="section-label">Local telemetry</span>
+            <strong class="mono">21 ms</strong>
+            <small>Latency in the menu bar</small>
+          </div>
+        )}
+      </div>
+    </section>
+
+    {page.signalTiles && page.signalTiles.length > 0 ? (
+      <section class="seo-signals" aria-label="StarBar signals">
+        <SignalTiles tiles={page.signalTiles} />
+      </section>
+    ) : null}
+
+    {
+      page.diagnosticRows || page.starBarChecks || page.decisionSteps || page.sourceLinks ? (
+        <section class="diagnostic-artifact" aria-labelledby="diagnostic-artifact-heading">
+          <div class="diagnostic-head">
+            <span class="section-label">Diagnostic artifact</span>
+            <h2 id="diagnostic-artifact-heading">What to check, what it means, what to do next.</h2>
+          </div>
+
+          {page.diagnosticRows && page.diagnosticRows.length > 0 ? (
+            <div class="diagnostic-table-wrap">
+              <table class="diagnostic-table">
+                <thead>
+                  <tr>
+                    <th>Signal</th>
+                    <th>What it suggests</th>
+                    <th>Check in StarBar</th>
+                    <th>Next step</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {page.diagnosticRows.map((row) => (
+                    <tr>
+                      <th scope="row">{row.signal}</th>
+                      <td>{row.whatItSuggests}</td>
+                      <td>{row.checkInStarBar}</td>
+                      <td>{row.nextStep}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+
+          <div class="diagnostic-grid">
+            {page.starBarChecks && page.starBarChecks.length > 0 ? (
+              <article class="diagnostic-panel">
+                <span class="section-label">StarBar pass</span>
+                <h3>Run this local check.</h3>
+                <ol>
+                  {page.starBarChecks.map((check) => (
+                    <li>{check}</li>
+                  ))}
+                </ol>
+              </article>
+            ) : null}
+
+            {page.decisionSteps && page.decisionSteps.length > 0 ? (
+              <article class="diagnostic-panel">
+                <span class="section-label">Decision path</span>
+                <h3>Use the signal, then branch.</h3>
+                <div class="decision-steps">
+                  {page.decisionSteps.map((step) => (
+                    <div class="decision-step">
+                      <strong>{step.question}</strong>
+                      <p><b>Yes:</b> {step.yes}</p>
+                      <p><b>No:</b> {step.no}</p>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            ) : null}
+          </div>
+
+          {page.sourceLinks && page.sourceLinks.length > 0 ? (
+            <div class="source-links" aria-label="Official and supporting sources">
+              {page.sourceLinks.map((source) => (
+                <a href={source.href} rel="noreferrer" target="_blank">
+                  <strong>{source.label}</strong>
+                  <span>{source.note}</span>
+                </a>
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null
+    }
+
+    <section class="seo-sections" aria-label="Page sections">
+      {page.sections.map((section) => (
+        <article class="seo-section">
+          {section.eyebrow ? <span class="section-label">{section.eyebrow}</span> : null}
+          <h2>{section.title}</h2>
+          <p>{section.body}</p>
+          {section.bullets && section.bullets.length > 0 ? (
+            <ul>
+              {section.bullets.map((bullet) => (
+                <li>{bullet}</li>
+              ))}
+            </ul>
+          ) : null}
+        </article>
+      ))}
+    </section>
+
+    {page.relatedLinks.length > 0 ? (
+      <section class="related-links" aria-labelledby="related-links-heading">
+        <div class="section-head">
+          <span class="section-label">Related</span>
+          <h2 id="related-links-heading">Keep diagnosing.</h2>
+        </div>
+        <div class="related-grid">
+          {page.relatedLinks.map((link) => (
+            <a href={link.href}>
+              <strong>{link.label}</strong>
+              {link.description ? <span>{link.description}</span> : null}
+            </a>
+          ))}
+        </div>
+      </section>
+    ) : null}
+
+    {page.faq.length > 0 ? (
+      <section class="seo-faq" aria-labelledby="seo-faq-heading">
+        <div class="section-head">
+          <span class="section-label">FAQ</span>
+          <h2 id="seo-faq-heading">Quick answers.</h2>
+        </div>
+        <div class="faq-list">
+          {page.faq.map((item, index) => (
+            <details
+              open={index === 0}
+              data-analytics-open-event="faqItem_open"
+              data-analytics-question={item.question}
+            >
+              <summary>{item.question}</summary>
+              <div class="faq-panel">
+                <p>{item.answer}</p>
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
+    ) : null}
+
+    <SeoCta
+      title="Keep Starlink visible from your Mac."
+      body="StarBar puts local Starlink status, latency, ping success, outages, obstructions, throughput, and power draw into a native macOS menu bar app."
+      primaryLabel={page.primaryCta}
+      secondaryLabel={page.secondaryCta ?? "Get StarBar"}
+      analyticsLocation={`${page.path}:bottom`}
+    />
+  </main>
+</Base>
+
+<style>
+  .seo-page {
+    background: var(--bg);
+  }
+
+  .seo-hero {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: clamp(42px, 8vw, 94px) var(--space-l) clamp(48px, 8vw, 86px);
+    display: grid;
+    gap: clamp(32px, 5vw, 64px);
+    align-items: center;
+  }
+
+  @media (min-width: 920px) {
+    .seo-hero {
+      grid-template-columns: minmax(0, 0.92fr) minmax(320px, 0.58fr);
+    }
+  }
+
+  .seo-hero h1 {
+    max-width: 820px;
+    margin: var(--space-s) 0 0;
+    color: var(--ink);
+    font-size: clamp(44px, 8vw, 92px);
+    line-height: 0.9;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  .seo-hero p {
+    max-width: 700px;
+    margin: var(--space-l) 0 0;
+    color: var(--ink-2);
+    font-size: clamp(17px, 1.8vw, 21px);
+    line-height: 1.58;
+  }
+
+  .seo-hero-actions {
+    margin-top: var(--space-xl);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s);
+  }
+
+  .seo-hero-panel {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background:
+      linear-gradient(180deg, rgba(244, 244, 241, 0.055), transparent 66%),
+      var(--surface);
+    box-shadow: var(--shadow-panel);
+    overflow: hidden;
+  }
+
+  .seo-hero-panel picture {
+    display: block;
+    aspect-ratio: 0.72;
+    max-height: 680px;
+    overflow: hidden;
+  }
+
+  .seo-hero-panel img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
+
+  .signal-console {
+    min-height: 320px;
+    padding: var(--space-xl);
+    display: grid;
+    align-content: center;
+  }
+
+  .signal-console strong {
+    margin-top: var(--space-l);
+    color: var(--success);
+    font-size: clamp(58px, 10vw, 112px);
+    line-height: 0.9;
+  }
+
+  .signal-console small {
+    margin-top: var(--space-s);
+    color: var(--ink-2);
+    font-size: 16px;
+  }
+
+  .seo-signals {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 0 var(--space-l) clamp(64px, 9vw, 104px);
+  }
+
+  .diagnostic-artifact {
+    padding: clamp(58px, 9vw, 112px) var(--space-l);
+    border-top: 1px solid var(--hairline);
+    background:
+      linear-gradient(90deg, rgba(92, 207, 129, 0.08), transparent 44%),
+      var(--bg-soft);
+  }
+
+  .diagnostic-head {
+    max-width: var(--max);
+    margin: 0 auto var(--space-xl);
+  }
+
+  .diagnostic-head h2 {
+    max-width: 900px;
+    margin: var(--space-s) 0 0;
+    color: var(--ink);
+    font-size: clamp(34px, 5.6vw, 64px);
+    line-height: 0.98;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  .diagnostic-table-wrap {
+    max-width: var(--max);
+    margin: 0 auto;
+    overflow-x: auto;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background: var(--surface);
+  }
+
+  .diagnostic-table {
+    width: 100%;
+    min-width: 860px;
+    border-collapse: collapse;
+  }
+
+  .diagnostic-table th,
+  .diagnostic-table td {
+    padding: 18px;
+    border-bottom: 1px solid var(--hairline);
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.5;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .diagnostic-table tr:last-child th,
+  .diagnostic-table tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .diagnostic-table thead th {
+    color: var(--ink-3);
+    font-size: 11px;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+
+  .diagnostic-table tbody th {
+    width: 20%;
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .diagnostic-grid {
+    max-width: var(--max);
+    margin: var(--space-m) auto 0;
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  @media (min-width: 900px) {
+    .diagnostic-grid {
+      grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+    }
+  }
+
+  .diagnostic-panel {
+    padding: var(--space-l);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background: var(--surface);
+  }
+
+  .diagnostic-panel h3 {
+    margin: var(--space-s) 0 var(--space-l);
+    color: var(--ink);
+    font-size: clamp(24px, 3vw, 36px);
+    line-height: 1;
+    letter-spacing: 0;
+  }
+
+  .diagnostic-panel ol {
+    margin: 0;
+    padding-left: 22px;
+  }
+
+  .diagnostic-panel li,
+  .diagnostic-panel p {
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.62;
+  }
+
+  .diagnostic-panel li {
+    margin-bottom: var(--space-s);
+    padding-left: 4px;
+  }
+
+  .diagnostic-panel li::marker {
+    color: var(--accent);
+    font-family: "StarBar Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .decision-steps {
+    display: grid;
+    gap: var(--space-s);
+  }
+
+  .decision-step {
+    padding-top: var(--space-s);
+    border-top: 1px solid var(--hairline);
+  }
+
+  .decision-step:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .decision-step strong {
+    display: block;
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .decision-step p {
+    margin: var(--space-xs) 0 0;
+  }
+
+  .decision-step b {
+    color: var(--ink);
+  }
+
+  .source-links {
+    max-width: var(--max);
+    margin: var(--space-m) auto 0;
+    display: grid;
+    gap: var(--space-s);
+  }
+
+  @media (min-width: 760px) {
+    .source-links {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .source-links a {
+    min-height: 126px;
+    padding: var(--space-m);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background: rgba(244, 244, 241, 0.035);
+    display: grid;
+    gap: var(--space-m);
+    align-content: start;
+  }
+
+  .source-links a:hover {
+    border-color: var(--hairline-strong);
+    background: rgba(244, 244, 241, 0.06);
+  }
+
+  .source-links strong {
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.25;
+  }
+
+  .source-links span {
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.48;
+  }
+
+  .seo-sections {
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .seo-section {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: clamp(38px, 7vw, 74px) var(--space-l);
+    display: grid;
+    gap: var(--space-m) clamp(32px, 5vw, 84px);
+  }
+
+  .seo-section + .seo-section {
+    border-top: 1px solid var(--hairline);
+  }
+
+  @media (min-width: 860px) {
+    .seo-section {
+      grid-template-columns: minmax(220px, 0.38fr) minmax(0, 0.7fr);
+      align-items: start;
+    }
+
+    .seo-section .section-label {
+      grid-column: 1;
+    }
+
+    .seo-section h2,
+    .seo-section p,
+    .seo-section ul {
+      grid-column: 2;
+    }
+  }
+
+  .seo-section h2 {
+    margin: 0;
+    color: var(--ink);
+    font-size: clamp(28px, 4.2vw, 52px);
+    line-height: 1;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  .seo-section p,
+  .seo-section li {
+    color: var(--ink-2);
+    font-size: 17px;
+    line-height: 1.72;
+  }
+
+  .seo-section p {
+    margin: 0;
+  }
+
+  .seo-section ul {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  .seo-section li {
+    margin-bottom: var(--space-xs);
+  }
+
+  .seo-section li::marker {
+    color: var(--accent);
+  }
+
+  .related-links,
+  .seo-faq {
+    padding: clamp(58px, 9vw, 112px) var(--space-l);
+  }
+
+  .related-links {
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .section-head {
+    max-width: var(--max);
+    margin: 0 auto var(--space-xl);
+  }
+
+  .section-head h2 {
+    margin: var(--space-s) 0 0;
+    color: var(--ink);
+    font-size: clamp(34px, 5.6vw, 64px);
+    line-height: 0.98;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  .related-grid,
+  .faq-list {
+    max-width: var(--max);
+    margin: 0 auto;
+    display: grid;
+    gap: var(--space-s);
+  }
+
+  @media (min-width: 760px) {
+    .related-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .related-grid a {
+    min-height: 154px;
+    padding: var(--space-m);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background: var(--surface);
+    display: grid;
+    align-content: space-between;
+    gap: var(--space-l);
+  }
+
+  .related-grid a:hover {
+    border-color: var(--hairline-strong);
+    background: var(--surface-2);
+  }
+
+  .related-grid strong {
+    color: var(--ink);
+    font-size: 20px;
+    line-height: 1.1;
+  }
+
+  .related-grid span {
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .faq-list {
+    max-width: 900px;
+  }
+
+  .faq-list details {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background: var(--surface);
+  }
+
+  .faq-list details[open] {
+    background: var(--surface-2);
+  }
+
+  .faq-list summary {
+    min-height: 64px;
+    padding: var(--space-m) var(--space-l);
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+
+  .faq-list summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-panel {
+    padding: 0 var(--space-l) var(--space-l);
+  }
+
+  .faq-panel p {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  @media (max-width: 560px) {
+    .seo-hero-actions {
+      display: grid;
+    }
+
+    .site-button {
+      width: 100%;
+    }
+  }
+</style>

@@ -1,4 +1,4 @@
-name: Starbar
+name: StarBar
 options:
   bundleIdPrefix: com.brian
   deploymentTarget:
@@ -7,72 +7,90 @@ settings:
   base:
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     SWIFT_VERSION: 6.0
+packages:
+  SwiftProtobuf:
+    url: https://github.com/apple/swift-protobuf.git
+    from: 1.38.0
 targets:
-  Starbar:
+  StarBar:
     type: application
     platform: macOS
     sources:
-      - Starbar
+      - StarBar
+    dependencies:
+      - package: SwiftProtobuf
     resources:
-      - Starbar/HardwareModels
-      - Starbar/Fonts
+      - StarBar/Assets.xcassets
+      - StarBar/StarBar.icns
+      - StarBar/HardwareModels
+      - StarBar/Fonts
     info:
-      path: Starbar/Info.plist
+      path: StarBar/Info.plist
       properties:
-        CFBundleDisplayName: Starbar
+        CFBundleDisplayName: StarBar
+        CFBundleIconFile: StarBar.icns
+        CFBundleIconName: AppIcon
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         NSHumanReadableCopyright: Copyright © 2026 Brian. All rights reserved.
+        NSLocalNetworkUsageDescription: StarBar connects to your local Starlink devices to show live connection telemetry.
         NSSupportsAutomaticTermination: true
         NSSupportsSuddenTermination: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brian.starbar
-        PRODUCT_NAME: Starbar
-        MARKETING_VERSION: 1.0
-        CURRENT_PROJECT_VERSION: 1
+        PRODUCT_NAME: StarBar
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 3
         CODE_SIGN_STYLE: Automatic
-  StarbarTests:
+        DEVELOPMENT_TEAM: HQ58J8P5M8
+        ENABLE_HARDENED_RUNTIME: YES
+  StarBarTests:
     type: bundle.unit-test
     platform: macOS
     sources:
-      - StarbarTests
+      - StarBarTests
     dependencies:
-      - target: Starbar
+      - target: StarBar
+      - package: SwiftProtobuf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brian.starbar.tests
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: HQ58J8P5M8
         GENERATE_INFOPLIST_FILE: YES
 schemes:
-  Starbar:
+  StarBar:
     build:
       targets:
-        Starbar: all
-        StarbarTests: [test]
+        StarBar: all
+        StarBarTests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - StarbarTests
-  StarbarLiveTests:
+        - StarBarTests
+  StarBarLiveTests:
     build:
       targets:
-        Starbar: all
-        StarbarTests: [test]
+        StarBar: all
+        StarBarTests: [test]
     test:
       config: Debug
       environmentVariables:
         STARBAR_LIVE_TESTS: "1"
       targets:
-        - StarbarTests
-  StarbarSnapshots:
+        - StarBarTests
+  StarBarSnapshots:
     build:
       targets:
-        Starbar: all
-        StarbarTests: [test]
+        StarBar: all
+        StarBarTests: [test]
     test:
       config: Debug
       environmentVariables:
         STARBAR_SNAPSHOTS: "1"
       targets:
-        - StarbarTests
+        - StarBarTests

@@ -1,6 +1,17 @@
 .DS_Store
 .analysis/
+.asc/artifacts/
 DerivedData/
+.derivedData/
 build/
 *.xcuserstate
 xcuserdata/
+website/.astro/
+website/dist/
+website/node_modules/
+public-repo/
+license-worker/.wrangler/
+license-worker/.wrangler-dry-run/
+license-worker/.secrets/
+license-worker/admin/dist/
+license-worker/node_modules/

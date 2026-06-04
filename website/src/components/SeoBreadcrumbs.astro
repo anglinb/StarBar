@@ -1,0 +1,65 @@
+---
+export interface BreadcrumbItem {
+  label: string;
+  href: string;
+}
+
+export interface Props {
+  items: BreadcrumbItem[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav class="seo-breadcrumbs" aria-label="Breadcrumb">
+  <ol>
+    {items.map((item, index) => (
+      <li>
+        {index < items.length - 1 ? (
+          <a href={item.href}>{item.label}</a>
+        ) : (
+          <span aria-current="page">{item.label}</span>
+        )}
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  .seo-breadcrumbs {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: clamp(20px, 4vw, 34px) var(--space-l) 0;
+  }
+
+  .seo-breadcrumbs ol {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    list-style: none;
+  }
+
+  .seo-breadcrumbs li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink-3);
+    font-size: 13px;
+    line-height: 1.2;
+  }
+
+  .seo-breadcrumbs li:not(:last-child)::after {
+    content: "/";
+    color: rgba(244, 244, 241, 0.26);
+  }
+
+  .seo-breadcrumbs a {
+    color: var(--ink-2);
+  }
+
+  .seo-breadcrumbs a:hover {
+    color: var(--ink);
+  }
+</style>

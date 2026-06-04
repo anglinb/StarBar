@@ -1,0 +1,56 @@
+---
+import SeoArticle from "../../layouts/SeoArticle.astro";
+import {
+  breadcrumbJsonLd,
+  faqJsonLd,
+  type SeoPageBase,
+} from "../../data/seoPages";
+import { seoProductFeaturePages, type SeoProductFeaturePage } from "../../content/seo-product-feature-pages";
+
+const sourcePage = seoProductFeaturePages.find((page) => page.path === "/features/");
+
+if (!sourcePage) {
+  throw new Error("Missing StarBar features SEO page content.");
+}
+
+const page = adaptPage(sourcePage);
+const breadcrumbs = [
+  { label: "Home", href: "/" },
+  { label: "Features", href: page.path },
+];
+
+function adaptPage(source: SeoProductFeaturePage): SeoPageBase {
+  return {
+    kind: "hub",
+    path: source.path,
+    title: source.title,
+    description: source.description,
+    eyebrow: source.eyebrow,
+    h1: source.h1,
+    lede: source.lede,
+    primaryCta: source.primaryCtaText,
+    secondaryCta: "Get StarBar",
+    heroImage: source.screenshot,
+    signalTiles: [
+      { label: "Latency", value: "21 ms", detail: "round trip", tone: "success" },
+      { label: "Throughput", value: "1.0 MB/s", detail: "download now" },
+      { label: "Power", value: "21 W", detail: "off-grid context" },
+      { label: "Obstruction", value: "6.8%", detail: "mapped sky", tone: "warning" },
+    ],
+    sections: source.sections.map((section) => ({
+      title: section.heading,
+      body: section.body,
+    })),
+    faq: source.faq,
+    relatedLinks: source.relatedLinks,
+    primaryQuery: source.primaryQuery,
+  };
+}
+
+const structuredData = [
+  breadcrumbJsonLd(breadcrumbs, Astro.site),
+  faqJsonLd(page.faq),
+];
+---
+
+<SeoArticle page={page} active="features" breadcrumbs={breadcrumbs} structuredData={structuredData} />

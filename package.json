@@ -1,7 +1,7 @@
 {
   "name": "starbar",
   "version": "1.0.0",
-  "description": "Starbar is a native macOS menu bar app scaffolded with SwiftUI and AppKit.",
+  "description": "StarBar is a native macOS menu bar app scaffolded with SwiftUI and AppKit.",
   "main": "index.js",
   "directories": {
     "doc": "docs"
@@ -12,5 +12,6 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs"
+  "type": "commonjs",
+  "packageManager": "pnpm@8.15.9+sha512.499434c9d8fdd1a2794ebf4552b3b25c0a633abcee5bb15e7b5de90f32f47b513aca98cd5cfd001c31f0db454bc3804edccd578501e4ca293a6816166bbd9f81"
 }

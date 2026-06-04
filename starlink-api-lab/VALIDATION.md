@@ -14,7 +14,7 @@ Validated from `/Users/brian/Documents/starbar` on 2026-05-24 against the curren
 
 ## Dish gRPC Results
 
-| Request | Result | Useful for Starbar |
+| Request | Result | Useful for StarBar |
 |---|---|---|
 | `get_status` | Works | Live downlink/uplink throughput, POP ping latency, alert state, disablement code, alignment stats, obstruction summary, connected router IDs. |
 | `get_history` | Works | 900-sample ping drop, latency, downlink, and uplink arrays plus outage events. Latest run found 258 events: obstructed, no downlink, no pings, sky search, booting, and unknown. |
@@ -28,7 +28,7 @@ Validated from `/Users/brian/Documents/starbar` on 2026-05-24 against the curren
 
 ## Router gRPC Results
 
-| Request | Result | Useful for Starbar |
+| Request | Result | Useful for StarBar |
 |---|---|---|
 | `get_status` | Works | Router status, router/dish/POP latency, DHCP leases, client list, setup state, dish disablement code, config summary. |
 | `wifi_get_clients` | Works | Client inventory, interface/band, signal strength, SNR, per-client RX/TX stats, DHCP state. |

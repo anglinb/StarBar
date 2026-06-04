@@ -1,0 +1,905 @@
+---
+import Base from "../layouts/Base.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+
+const CONTACT_URL = "/support/";
+const DOWNLOAD_URL = "/api/download/latest";
+const licenseApiBaseUrl =
+  import.meta.env.PUBLIC_LICENSE_API_BASE_URL ?? "https://license.starbar.app";
+const checkoutEndpoint = new URL("/v1/checkout-session", licenseApiBaseUrl).toString();
+const CHECKOUT_STRIPE_MODE = "live";
+
+const plans = [
+  {
+    plan: "annual",
+    eyebrow: "Annual",
+    name: "StarBar",
+    price: "$19",
+    cadence: "per year",
+    intro:
+      "The simple way to keep Starlink status in your macOS menu bar without opening another dashboard.",
+    features: [
+      "All current menu bar modes",
+      "Latency, ping, throughput, and power readouts",
+      "Outages, events, obstructions, and speed test context",
+      "Local network first Starlink telemetry",
+    ],
+    cta: "Get annual",
+    featured: false,
+  },
+  {
+    plan: "founders",
+    eyebrow: "Lifetime",
+    name: "Founders Edition",
+    price: "$49",
+    comparePrice: "$99",
+    cadence: "lifetime",
+    intro:
+      "A one-time $99 lifetime license for early StarBar supporters with a $50 launch discount applied at checkout.",
+    features: [
+      "Lifetime StarBar license",
+      "Same full native macOS app",
+      "$50 Founders discount applied in Stripe Checkout",
+      "Built for early Starlink power users",
+    ],
+    cta: "Get Founders Edition",
+    featured: true,
+  },
+];
+
+const purchaseFaq = [
+  {
+    question: "What is the Founders Edition?",
+    answer:
+      "Founders Edition is the one-time $99 lifetime StarBar license with a $50 launch discount applied in Stripe Checkout for early supporters.",
+  },
+  {
+    question: "Is the $19 yearly plan the same app?",
+    answer:
+      "Yes. The annual plan and Founders Edition include the same native StarBar app, menu bar modes, and diagnostic popover.",
+  },
+  {
+    question: "Is StarBar affiliated with Starlink or SpaceX?",
+    answer:
+      "No. StarBar is an independent macOS app that reads local Starlink telemetry exposed on your network.",
+  },
+  {
+    question: "Do I need my Starlink account credentials?",
+    answer:
+      "The core diagnostics are local network first. Some account or subscription fields may be unavailable locally, and StarBar labels those partial states instead of pretending the data exists.",
+  },
+  {
+    question: "Which Macs does StarBar support?",
+    answer:
+      "StarBar is being built for macOS 14 and newer. It is designed as a native menu bar utility, so the best fit is a Mac that stays on the same network as your Starlink hardware.",
+  },
+];
+---
+
+<Base
+  title="Get StarBar - Starlink telemetry for macOS"
+  description="Get StarBar for macOS with simple annual pricing or a discounted Founders Edition lifetime license for Starlink menu bar telemetry."
+>
+  <SiteHeader active="purchase" />
+
+  <main>
+    <section class="purchase-hero" id="pricing">
+      <div class="purchase-hero-inner">
+        <div class="purchase-copy">
+          <span class="eyebrow">Get StarBar</span>
+          <h1>Bring Starlink status into your menu bar.</h1>
+          <p class="lede">
+            Choose the simple $19 annual license, or lock in Founders Edition
+            with a $50 launch discount on the $99 lifetime license.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary" href={DOWNLOAD_URL}>Download</a>
+            <a class="button button-secondary" href={CONTACT_URL}>Questions?</a>
+          </div>
+          <div class="hero-meta" aria-label="StarBar availability">
+            <span class="mono">$19/year</span>
+            <span class="mono">$49 lifetime</span>
+            <span class="mono">macOS 14+</span>
+          </div>
+        </div>
+
+        <div
+          class="plan-grid"
+          aria-label="StarBar pricing"
+          data-checkout
+          data-checkout-endpoint={checkoutEndpoint}
+          data-checkout-stripe-mode={CHECKOUT_STRIPE_MODE}
+        >
+          {plans.map((plan) => (
+            <article class={plan.featured ? "plan-card plan-card-featured" : "plan-card"}>
+              <span class="plan-eyebrow mono">{plan.eyebrow}</span>
+              <h3>{plan.name}</h3>
+              <div class="plan-price-row">
+                <div class="plan-price-main">
+                  {plan.comparePrice && <span class="plan-compare-price">{plan.comparePrice}</span>}
+                  <strong>{plan.price}</strong>
+                  <span class="plan-price-cadence">{plan.cadence}</span>
+                </div>
+              </div>
+              <p>{plan.intro}</p>
+              <ul>
+                {plan.features.map((feature) => (
+                  <li>{feature}</li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                class={plan.featured ? "button button-primary" : "button button-secondary"}
+                data-checkout-button
+                data-plan={plan.plan}
+              >
+                <span data-checkout-label>{plan.cta}</span>
+                <span data-checkout-loading hidden>Opening Checkout...</span>
+              </button>
+            </article>
+          ))}
+        </div>
+        <p class="checkout-message" data-checkout-message aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="faq" aria-labelledby="purchase-faq-heading">
+      <div class="faq-inner">
+        <div class="faq-head">
+          <span class="section-label">FAQ</span>
+          <h2 id="purchase-faq-heading">Purchase questions.</h2>
+        </div>
+        <div class="faq-list" data-purchase-faq-list>
+          {purchaseFaq.map((item, index) => (
+            <details data-purchase-faq-item open={index === 0}>
+              <summary>{item.question}</summary>
+              <div class="faq-panel">
+                <p>{item.answer}</p>
+              </div>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <script is:inline>
+      (function () {
+        var list = document.querySelector("[data-purchase-faq-list]");
+        if (!list) return;
+
+        var items = Array.prototype.slice.call(list.querySelectorAll("[data-purchase-faq-item]"));
+        var animations = new WeakMap();
+        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        function stopAnimation(item) {
+          var animation = animations.get(item);
+          if (animation) animation.cancel();
+          animations.delete(item);
+        }
+
+        function cleanPanel(panel) {
+          panel.style.height = "";
+          panel.style.opacity = "";
+          panel.style.transform = "";
+          panel.style.overflow = "";
+        }
+
+        function openItem(item) {
+          var panel = item.querySelector(".faq-panel");
+          if (!panel || item.open) return;
+
+          stopAnimation(item);
+          if (reduceMotion) {
+            item.open = true;
+            cleanPanel(panel);
+            return;
+          }
+
+          item.open = true;
+          panel.style.overflow = "hidden";
+          panel.style.height = "0px";
+          panel.style.opacity = "0";
+          panel.style.transform = "translateY(-4px)";
+
+          var animation = panel.animate(
+            [
+              { height: "0px", opacity: 0, transform: "translateY(-4px)" },
+              { height: panel.scrollHeight + "px", opacity: 1, transform: "translateY(0)" },
+            ],
+            {
+              duration: 260,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            }
+          );
+
+          animations.set(item, animation);
+          animation.onfinish = function () {
+            cleanPanel(panel);
+            animations.delete(item);
+          };
+          animation.oncancel = function () {
+            animations.delete(item);
+          };
+        }
+
+        function closeItem(item) {
+          var panel = item.querySelector(".faq-panel");
+          if (!panel || !item.open) return;
+
+          stopAnimation(item);
+          if (reduceMotion) {
+            item.open = false;
+            cleanPanel(panel);
+            return;
+          }
+
+          panel.style.overflow = "hidden";
+          panel.style.height = panel.scrollHeight + "px";
+          panel.style.opacity = "1";
+          panel.style.transform = "translateY(0)";
+
+          var animation = panel.animate(
+            [
+              { height: panel.scrollHeight + "px", opacity: 1, transform: "translateY(0)" },
+              { height: "0px", opacity: 0, transform: "translateY(-4px)" },
+            ],
+            {
+              duration: 190,
+              easing: "cubic-bezier(0.25, 1, 0.5, 1)",
+            }
+          );
+
+          animations.set(item, animation);
+          animation.onfinish = function () {
+            item.open = false;
+            cleanPanel(panel);
+            animations.delete(item);
+          };
+          animation.oncancel = function () {
+            animations.delete(item);
+          };
+        }
+
+        items.forEach(function (item) {
+          var summary = item.querySelector("summary");
+          if (!summary) return;
+
+          summary.addEventListener("click", function (event) {
+            event.preventDefault();
+
+            if (item.open) {
+              closeItem(item);
+              return;
+            }
+
+            items.forEach(function (other) {
+              if (other !== item) closeItem(other);
+            });
+            openItem(item);
+          });
+        });
+      })();
+    </script>
+
+    <script is:inline>
+      (function () {
+        var container = document.querySelector("[data-checkout]");
+        if (!container) return;
+
+        var endpoint = container.getAttribute("data-checkout-endpoint");
+        var checkoutStripeMode = container.getAttribute("data-checkout-stripe-mode") || "live";
+        var buttons = Array.prototype.slice.call(
+          container.querySelectorAll("[data-checkout-button]")
+        );
+        var message = document.querySelector("[data-checkout-message]");
+
+        function setMessage(kind, text) {
+          if (!message) return;
+          message.textContent = text;
+          message.setAttribute("data-kind", kind);
+        }
+
+        function setBusy(activeButton, isBusy) {
+          container.toggleAttribute("aria-busy", isBusy);
+          buttons.forEach(function (button) {
+            var isActive = button === activeButton;
+            var label = button.querySelector("[data-checkout-label]");
+            var loading = button.querySelector("[data-checkout-loading]");
+            button.toggleAttribute("aria-disabled", isBusy);
+            button.disabled = isBusy;
+            if (label) label.hidden = isBusy && isActive;
+            if (loading) loading.hidden = !(isBusy && isActive);
+          });
+        }
+
+        function getErrorMessage(response) {
+          return response
+            .json()
+            .then(function (body) {
+              return body && typeof body.detail === "string"
+                ? body.detail
+                : "Could not open Stripe Checkout. Please try again.";
+            })
+            .catch(function () {
+              return "Could not open Stripe Checkout. Please try again.";
+            });
+        }
+
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function (event) {
+            var plan = button.getAttribute("data-plan");
+            if (!endpoint || !plan) return;
+
+            event.preventDefault();
+            setBusy(button, true);
+            setMessage("idle", "");
+
+            fetch(endpoint, {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+              },
+              body: JSON.stringify({ plan: plan, stripeMode: checkoutStripeMode }),
+            })
+              .then(function (response) {
+                if (response.ok) return response.json();
+                return getErrorMessage(response).then(function (errorMessage) {
+                  throw new Error(errorMessage);
+                });
+              })
+              .then(function (body) {
+                if (!body || typeof body.url !== "string") {
+                  throw new Error("Stripe Checkout did not return a redirect URL.");
+                }
+                window.location.href = body.url;
+              })
+              .catch(function (error) {
+                setMessage(
+                  "error",
+                  error && error.message
+                    ? error.message
+                    : "Could not open Stripe Checkout. Please try again."
+                );
+                setBusy(button, false);
+              });
+          });
+        });
+      })();
+    </script>
+
+    <section class="final-cta">
+      <div class="final-cta-inner">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h2>Keep Starlink visible from the menu bar.</h2>
+        <div class="final-actions">
+          <a class="button button-inverse" href={DOWNLOAD_URL}>Download</a>
+          <a class="button button-secondary" href="#pricing">View pricing</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(5, 5, 5, 0.82);
+    border-bottom: 1px solid var(--hairline);
+    backdrop-filter: blur(18px) saturate(150%);
+  }
+
+  .topbar-inner {
+    max-width: var(--max);
+    min-height: 68px;
+    margin: 0 auto;
+    padding: 0 var(--space-l);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-m);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+    font-size: 19px;
+    font-weight: 700;
+  }
+
+  .topnav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-l);
+  }
+
+  .topnav a {
+    color: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .topnav a:hover,
+  .topnav a[aria-current="page"] {
+    color: var(--ink);
+  }
+
+  .purchase-hero {
+    min-height: min(760px, calc(100svh - 68px));
+    padding: clamp(42px, 5.5vw, 72px) var(--space-l) clamp(48px, 6vw, 78px);
+    border-bottom: 1px solid var(--hairline);
+    background:
+      linear-gradient(rgba(244, 244, 241, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(244, 244, 241, 0.04) 1px, transparent 1px),
+      linear-gradient(180deg, #0b0b0b 0%, var(--bg) 100%);
+    background-size: 48px 48px, 48px 48px, auto;
+  }
+
+  .purchase-hero-inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    display: grid;
+    gap: clamp(30px, 4.6vw, 56px);
+    align-items: center;
+  }
+
+  @media (min-width: 1040px) {
+    .purchase-hero-inner {
+      grid-template-columns: minmax(320px, 0.58fr) minmax(560px, 0.92fr);
+    }
+  }
+
+  .purchase-copy {
+    max-width: 620px;
+  }
+
+  h1,
+  h2,
+  h3,
+  p {
+    margin-top: 0;
+  }
+
+  h1 {
+    margin: var(--space-m) 0 var(--space-l);
+    color: var(--ink);
+    font-size: clamp(48px, 6.5vw, 84px);
+    line-height: 0.94;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  h2 {
+    margin: var(--space-s) 0 0;
+    color: var(--ink);
+    font-size: clamp(36px, 5vw, 70px);
+    line-height: 0.95;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  h3 {
+    color: var(--ink);
+    font-size: 25px;
+    line-height: 1.05;
+    letter-spacing: 0;
+  }
+
+  .lede {
+    max-width: 58ch;
+    margin: 0 0 var(--space-l);
+    color: var(--ink-2);
+    font-size: clamp(17px, 1.5vw, 20px);
+    line-height: 1.62;
+  }
+
+  .hero-actions,
+  .final-actions,
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s);
+  }
+
+  .hero-meta {
+    margin-top: var(--space-m);
+  }
+
+  .hero-meta span {
+    color: var(--ink-3);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-pill);
+    padding: 7px 10px;
+    font-size: 12px;
+    line-height: 1;
+    background: rgba(244, 244, 241, 0.035);
+  }
+
+  .button {
+    appearance: none;
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-m);
+    padding: 0 18px;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+  }
+
+  .button:hover {
+    transform: translateY(-2px);
+  }
+
+  .button-primary {
+    color: var(--black);
+    background: var(--ink);
+    border: 1px solid var(--ink);
+  }
+
+  .button-primary:hover {
+    color: var(--black);
+  }
+
+  .button-secondary {
+    color: var(--ink);
+    border: 1px solid var(--hairline-strong);
+    background: rgba(244, 244, 241, 0.04);
+  }
+
+  .button-secondary:hover {
+    background: rgba(244, 244, 241, 0.07);
+    border-color: rgba(244, 244, 241, 0.34);
+  }
+
+  .button-inverse {
+    color: var(--black);
+    background: var(--accent);
+    border: 1px solid var(--accent);
+  }
+
+  .button-inverse:hover {
+    color: var(--black);
+  }
+
+  .faq {
+    padding: clamp(64px, 9vw, 118px) var(--space-l);
+  }
+
+  .plan-grid {
+    max-width: none;
+    margin: 0 auto;
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  @media (min-width: 900px) {
+    .plan-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: stretch;
+    }
+  }
+
+  .plan-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: clamp(20px, 2.4vw, 28px);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background: var(--surface);
+  }
+
+  .plan-card-featured {
+    border-color: rgba(244, 244, 241, 0.38);
+    background:
+      linear-gradient(180deg, rgba(244, 244, 241, 0.075), rgba(244, 244, 241, 0)),
+      var(--surface-2);
+    box-shadow: var(--shadow-panel);
+  }
+
+  .plan-eyebrow {
+    color: var(--ink-3);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .plan-card h3 {
+    margin: var(--space-s) 0 var(--space-m);
+  }
+
+  .plan-price-row {
+    display: grid;
+    gap: 6px;
+    padding-bottom: var(--space-m);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .plan-price-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px 14px;
+  }
+
+  .plan-price-row strong {
+    color: var(--ink);
+    font-size: clamp(38px, 4vw, 52px);
+    line-height: 0.95;
+    letter-spacing: 0;
+  }
+
+  .plan-compare-price {
+    color: var(--ink-3);
+    font-size: 40px;
+    line-height: 1;
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+    text-decoration-color: rgba(244, 244, 241, 0.52);
+  }
+
+  .plan-price-cadence {
+    color: var(--ink);
+    font-size: 17px;
+    line-height: 1;
+    font-weight: 700;
+  }
+
+  .plan-card p {
+    margin: var(--space-m) 0;
+    color: var(--ink-2);
+    line-height: 1.54;
+  }
+
+  .plan-card ul {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 var(--space-l);
+    padding: 0;
+    list-style: none;
+  }
+
+  .plan-card li {
+    color: var(--ink-2);
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: var(--space-xs);
+    line-height: 1.45;
+  }
+
+  .plan-card li::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-top: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .plan-card .button {
+    margin-top: auto;
+  }
+
+  .plan-grid[aria-busy] .button {
+    opacity: 0.72;
+    pointer-events: none;
+  }
+
+  .checkout-message {
+    min-height: 20px;
+    margin: calc(var(--space-s) * -0.35) 0 0;
+    color: var(--ink-3);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .checkout-message[data-kind="error"] {
+    color: #ff8c7a;
+  }
+
+  @media (min-width: 1040px) {
+    .checkout-message {
+      grid-column: 2 / 3;
+    }
+  }
+
+  .faq {
+    border-top: 1px solid var(--hairline);
+    background: var(--bg-soft);
+  }
+
+  .faq-inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    display: grid;
+    gap: var(--space-2xl);
+    align-items: start;
+  }
+
+  @media (min-width: 920px) {
+    .faq-inner {
+      grid-template-columns: minmax(260px, 0.7fr) minmax(0, 1.3fr);
+    }
+  }
+
+  .faq-list {
+    display: grid;
+    gap: var(--space-s);
+  }
+
+  .faq-list details {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color 180ms cubic-bezier(0.25, 1, 0.5, 1),
+      background 180ms cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  .faq-list details[open] {
+    border-color: var(--hairline-strong);
+    background: var(--surface-2);
+  }
+
+  .faq-list summary {
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-l);
+    padding: var(--space-m) var(--space-l);
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: 700;
+    list-style: none;
+  }
+
+  .faq-list summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-list summary::after {
+    content: "+";
+    color: var(--ink-3);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 18px;
+    line-height: 1;
+    transition: color 180ms cubic-bezier(0.25, 1, 0.5, 1),
+      transform 180ms cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  .faq-list details[open] summary::after {
+    color: var(--accent);
+    transform: rotate(45deg);
+  }
+
+  .faq-panel {
+    overflow: hidden;
+  }
+
+  .faq-list p {
+    margin: 0;
+    padding: 0 var(--space-l) var(--space-l);
+    color: var(--ink-2);
+    line-height: 1.62;
+  }
+
+  .final-cta {
+    padding: clamp(70px, 10vw, 130px) var(--space-l);
+    background: var(--bg);
+  }
+
+  .final-cta-inner {
+    max-width: 820px;
+    margin: 0 auto;
+    display: grid;
+    justify-items: start;
+    gap: var(--space-l);
+  }
+
+  .final-cta h2 {
+    margin: 0;
+  }
+
+  @media (max-width: 760px) {
+    .topbar-inner {
+      align-items: flex-start;
+      flex-direction: column;
+      justify-content: center;
+      padding-block: var(--space-s);
+    }
+
+    .topnav {
+      width: 100%;
+      gap: 0 var(--space-m);
+    }
+
+    .purchase-hero {
+      min-height: auto;
+      padding-top: 30px;
+      padding-bottom: 36px;
+    }
+
+    h1 {
+      font-size: 42px;
+      line-height: 0.96;
+    }
+
+    .lede {
+      margin-bottom: var(--space-m);
+      line-height: 1.5;
+    }
+
+    .hero-meta {
+      display: none;
+    }
+
+    .plan-card {
+      padding: 18px;
+    }
+
+    .plan-card h3 {
+      margin: 8px 0 14px;
+      font-size: 22px;
+    }
+
+    .plan-price-row {
+      padding-bottom: 14px;
+    }
+
+    .plan-price-row strong {
+      font-size: 44px;
+    }
+
+    .plan-compare-price {
+      font-size: 34px;
+    }
+
+    .plan-card p {
+      display: none;
+    }
+
+    .plan-card ul {
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .plan-card li {
+      grid-template-columns: 12px minmax(0, 1fr);
+      font-size: 14px;
+      line-height: 1.25;
+    }
+
+    .plan-card li::before {
+      width: 6px;
+      height: 6px;
+      margin-top: 6px;
+    }
+
+    .button {
+      min-height: 44px;
+    }
+
+  }
+
+  @media (max-width: 480px) {
+    .button {
+      width: 100%;
+    }
+
+    .hero-meta span {
+      width: 100%;
+    }
+  }
+</style>

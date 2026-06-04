@@ -1,0 +1,137 @@
+---
+import Base from "../../layouts/Base.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import SeoBreadcrumbs from "../../components/SeoBreadcrumbs.astro";
+import SeoCta from "../../components/SeoCta.astro";
+import { breadcrumbJsonLd } from "../../data/seoPages";
+import { seoResourceGuides } from "../../content/seo-resource-guides";
+
+const breadcrumbs = [
+  { label: "Home", href: "/" },
+  { label: "Resources", href: "/resources/" },
+];
+---
+
+<Base
+  title="StarBar Resources | Starlink Diagnostics, Outages, Obstructions, and Mini Power"
+  description="Guides for diagnosing Starlink issues from a Mac, including outages, obstruction maps, speed tests, latency, ping success, local telemetry, and Starlink Mini power consumption."
+  structuredData={breadcrumbJsonLd(breadcrumbs, Astro.site)}
+>
+  <SiteHeader active="resources" />
+
+  <main class="resources-page">
+    <SeoBreadcrumbs items={breadcrumbs} />
+
+    <section class="resources-hero">
+      <span class="eyebrow">Resources</span>
+      <h1>Starlink diagnostics for people who cannot afford mystery downtime.</h1>
+      <p>
+        Practical guides for separating local Starlink symptoms from broader service issues,
+        with Mac-first workflows for latency, ping success, obstruction, outages, power, and local telemetry.
+      </p>
+    </section>
+
+    <section class="resource-grid" aria-label="StarBar resource guides">
+      {seoResourceGuides.map((guide) => (
+        <a
+          class="resource-card"
+          href={guide.path}
+          data-analytics-event="resourceCta_click"
+          data-analytics-param-resource-slug={guide.path}
+          data-analytics-param-cta-location="resources_index"
+        >
+          <span class="section-label">{guide.eyebrow}</span>
+          <h2>{guide.h1}</h2>
+          <p>{guide.description}</p>
+        </a>
+      ))}
+    </section>
+
+    <SeoCta
+      title="Put local Starlink telemetry next to your work."
+      body="StarBar brings status, latency, ping success, events, obstructions, throughput, and power draw into a native macOS menu bar app."
+      analyticsLocation="/resources/:bottom"
+    />
+  </main>
+</Base>
+
+<style>
+  .resources-page {
+    background: var(--bg);
+  }
+
+  .resources-hero {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: clamp(52px, 9vw, 110px) var(--space-l);
+  }
+
+  .resources-hero h1 {
+    max-width: 980px;
+    margin: var(--space-s) 0 0;
+    color: var(--ink);
+    font-size: clamp(44px, 8vw, 92px);
+    line-height: 0.9;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  .resources-hero p {
+    max-width: 720px;
+    margin: var(--space-l) 0 0;
+    color: var(--ink-2);
+    font-size: clamp(17px, 1.8vw, 21px);
+    line-height: 1.62;
+  }
+
+  .resource-grid {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 0 var(--space-l) clamp(64px, 9vw, 118px);
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  @media (min-width: 760px) {
+    .resource-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .resource-card {
+    min-height: 280px;
+    padding: var(--space-l);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background:
+      linear-gradient(180deg, rgba(244, 244, 241, 0.045), transparent 68%),
+      var(--surface);
+    display: grid;
+    align-content: start;
+    gap: var(--space-m);
+  }
+
+  .resource-card:hover {
+    border-color: var(--hairline-strong);
+    background:
+      linear-gradient(180deg, rgba(244, 244, 241, 0.065), transparent 68%),
+      var(--surface-2);
+  }
+
+  .resource-card h2 {
+    margin: 0;
+    color: var(--ink);
+    font-size: clamp(24px, 3vw, 38px);
+    line-height: 1;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  .resource-card p {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 16px;
+    line-height: 1.65;
+  }
+</style>

@@ -1,0 +1,45 @@
+keyword,search_volume,competition,competition_index,cpc,low_top_of_page_bid,high_top_of_page_bid
+starlink app,12100,LOW,9,0.98,0.3,1.05
+starlink mac app,10,LOW,0,,,
+starlink macos app,10,LOW,0,,,
+starlink desktop app,50,LOW,2,1.85,,
+starlink menu bar,,,,,,
+starlink monitor,70,LOW,25,0.49,,
+starlink monitoring,70,LOW,25,0.49,,
+starlink dashboard,170,LOW,5,0.77,,
+starlink status,1900,LOW,0,,,
+starlink statistics,170,LOW,0,,,
+starlink diagnostics,20,LOW,0,,,
+starlink telemetry,10,LOW,5,4.72,,
+starlink local api,,,,,,
+starlink api,170,LOW,0,,,
+starlink router api,,,,,,
+starlink speed test,2400,LOW,1,2.3,0.55,11.15
+starlink latency,1300,LOW,1,2.33,0.18,9.94
+starlink ping,480,LOW,1,0.26,0.17,5.69
+starlink packet loss,90,LOW,1,,,
+starlink throughput,70,LOW,2,,,
+starlink outages,49500,LOW,0,,1.18,6.19
+starlink outage history,50,LOW,0,,,
+starlink obstruction,390,LOW,0,,,
+starlink obstructions,390,LOW,0,,,
+starlink alignment,170,LOW,3,2.15,1.2,2.49
+starlink power consumption,390,LOW,1,,,
+starlink mini power consumption,880,LOW,3,0.11,,
+starlink mini watts,320,LOW,4,0.1,,
+starlink rv internet,1000,HIGH,98,1.17,0.19,1.54
+starlink digital nomad,10,LOW,5,,,
+starlink for van life,90,HIGH,89,0.95,0.16,1.08
+starlink unstable,10,LOW,0,,,
+starlink intermittent,,,,,,
+starlink disconnecting,260,LOW,0,,,
+starlink not working,1900,LOW,1,3.56,0.89,3.96
+starlink slow,260,LOW,0,,,
+starlink no signal,10,LOW,0,,,
+starlink bypass mode,590,LOW,0,,,
+starlink ethernet,390,HIGH,92,1.22,0.32,1.18
+native starlink app,,,,,,
+starlink menu bar app,,,,,,
+starlink for mac,10,LOW,5,,,
+starlink mini app,140,LOW,5,0.66,0.24,0.55
+starlink mini speed test,50,LOW,2,,,

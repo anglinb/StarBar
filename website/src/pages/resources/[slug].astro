@@ -1,0 +1,31 @@
+---
+import SeoArticle from "../../layouts/SeoArticle.astro";
+import {
+  articleJsonLd,
+  breadcrumbJsonLd,
+  faqJsonLd,
+} from "../../data/seoPages";
+import { seoResourceGuides } from "../../content/seo-resource-guides";
+
+export function getStaticPaths() {
+  return seoResourceGuides.map((page) => ({
+    params: { slug: page.path.replace(/^\/resources\//, "").replace(/\/$/, "") },
+    props: { page },
+  }));
+}
+
+const { page } = Astro.props;
+const breadcrumbs = [
+  { label: "Home", href: "/" },
+  { label: "Resources", href: "/resources/" },
+  { label: page.h1, href: page.path },
+];
+
+const structuredData = [
+  articleJsonLd(page, Astro.site),
+  breadcrumbJsonLd(breadcrumbs, Astro.site),
+  faqJsonLd(page.faq),
+];
+---
+
+<SeoArticle page={page} active="resources" breadcrumbs={breadcrumbs} structuredData={structuredData} />

@@ -1,0 +1,2466 @@
+---
+import Base from "../layouts/Base.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import { softwareApplicationJsonLd } from "../data/seoPages";
+
+const PURCHASE_URL = "/purchase/";
+const DOWNLOAD_URL = "/api/download/latest";
+const webpSrc = (src: string) => src.replace(/\.png$/, ".webp");
+const menuBarDemos = [
+  {
+    id: "status",
+    kind: "status",
+    value: "Obstructed",
+    title: "Status",
+    copy: "The normal state stays glanceable first, with the app popover ready when the connection needs a closer look.",
+    src: "/screens/home.png",
+    alt: "StarBar status overview screen without the menu bar configuration panel",
+  },
+  {
+    id: "latency",
+    kind: "stacked",
+    label: "LATENCY",
+    value: "21 ms",
+    title: "Latency",
+    copy: "Round-trip time stays visible in the macOS menu bar, with the full latency card one click below.",
+    src: "/screens/latency.png",
+    alt: "StarBar latency detail screen without the menu bar configuration panel",
+  },
+  {
+    id: "ping",
+    kind: "stacked",
+    label: "PING",
+    value: "93.4%",
+    title: "Ping success",
+    copy: "Packet success moves from a tiny menu bar readout into the diagnostic breakdown when you need context.",
+    src: "/screens/ping-success.png",
+    alt: "StarBar ping success detail screen without the menu bar configuration panel",
+  },
+  {
+    id: "throughput",
+    kind: "throughput",
+    label: "THROUGHPUT",
+    value: "38 KB/s / 1.0 MB/s",
+    rows: [
+      { marker: "↑", amount: "38", unit: "KB/s" },
+      { marker: "↓", amount: "1.0", unit: "MB/s" },
+    ],
+    title: "Throughput",
+    copy: "Live upload and download rates sit in the bar while the popover keeps charts and speed-test access close.",
+    src: "/screens/throughput.png",
+    alt: "StarBar throughput detail screen without the menu bar configuration panel",
+  },
+  {
+    id: "power",
+    kind: "stacked",
+    label: "POWER",
+    value: "21 W",
+    title: "Power draw",
+    copy: "Useful for Mini, RV, and battery setups: keep terminal draw visible without opening another dashboard.",
+    src: "/screens/power-draw.png",
+    alt: "StarBar power draw detail screen without the menu bar configuration panel",
+  },
+  {
+    id: "events",
+    kind: "events",
+    label: "EVENTS",
+    value: "3",
+    title: "Events",
+    copy: "Outage count becomes a quick warning signal, with recent interruptions and durations underneath.",
+    src: "/screens/events.png",
+    alt: "StarBar events detail screen without the menu bar configuration panel",
+  },
+];
+
+const purchaseFaq = [
+  {
+    question: "Can I buy StarBar today?",
+    answer:
+      "Yes. StarBar is available as a $19 annual license or a $99 Founders Edition lifetime license with a $50 launch discount applied at checkout.",
+  },
+  {
+    question: "What is Founders Edition?",
+    answer:
+      "Founders Edition is a one-time lifetime license for early supporters. It uses the $99 lifetime plan with a $50 launch discount applied in Stripe Checkout.",
+  },
+  {
+    question: "Do I need my Starlink account credentials?",
+    answer:
+      "The core diagnostics are local network first. Some account or subscription fields may be unavailable locally, and StarBar labels those partial states instead of pretending the data exists.",
+  },
+  {
+    question: "Which Macs does StarBar support?",
+    answer:
+      "StarBar is being built for macOS 14 and newer. It is designed as a native menu bar utility, so the best fit is a Mac that stays on the same network as your Starlink hardware.",
+  },
+];
+---
+
+<Base
+  title="StarBar - Native Starlink app for Mac menu bar telemetry"
+  description="StarBar is an independent native macOS menu bar app for Starlink telemetry, including latency, ping success, throughput, power draw, outages, obstructions, and diagnostics."
+  structuredData={softwareApplicationJsonLd(Astro.site)}
+>
+  <main>
+    <SiteHeader active="starbar" />
+
+    <section class="menu-bar-story" data-menu-bar-story aria-labelledby="menu-bar-story-heading">
+      <div class="section-head section-head-split">
+        <div>
+          <span class="section-label">MENU BAR</span>
+          <h1 id="menu-bar-story-heading">Starlink in your menu bar.</h1>
+        </div>
+        <p>
+          StarBar lets you quickly glance at your Starlink's metrics without
+          taking out your phone or opening an app.
+        </p>
+      </div>
+
+      <div class="menu-bar-story-grid">
+        <div class="desktop-stage-wrap">
+          <div class="desktop-stage" data-menu-stage style={`--active-index: 0;`}>
+            <div class="mac-desktop" aria-label="StarBar menu bar mode preview">
+              <div class="mac-menu-bar">
+                <div class="mac-menu-left" aria-hidden="true">
+                  <span class="mac-apple">&#63743;</span>
+                  <strong class="mac-active-app">StarBar</strong>
+                </div>
+
+                <div class="mac-menu-items" aria-label="StarBar menu bar options">
+                  {menuBarDemos.map((demo, index) => (
+                    <button
+                      type="button"
+                      class={[
+                        "mac-menu-item",
+                        `mac-menu-item-${demo.kind}`,
+                        `mac-menu-mode-${demo.id}`,
+                        index === 0 ? "is-active" : "",
+                      ].filter(Boolean).join(" ")}
+                      data-menu-tab
+                      data-demo-index={index}
+                      aria-pressed={index === 0 ? "true" : "false"}
+                    >
+                      {demo.kind === "status" && (
+                        <>
+                          <span class="mac-status-symbol" aria-hidden="true"></span>
+                          <strong>{demo.value}</strong>
+                        </>
+                      )}
+                      {demo.kind === "stacked" && (
+                        <span class="mac-menu-stack">
+                          <span>{demo.label}</span>
+                          <strong data-telemetry-value={demo.id}>{demo.value}</strong>
+                        </span>
+                      )}
+                      {demo.kind === "throughput" && (
+                        <span class="mac-menu-throughput">
+                          {demo.rows?.map((row) => (
+                            <span>
+                              <b>{row.marker}</b>
+                              <strong data-telemetry-throughput-amount={row.marker === "↑" ? "upload" : "download"}>{row.amount}</strong>
+                              <em data-telemetry-throughput-unit={row.marker === "↑" ? "upload" : "download"}>{row.unit}</em>
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                      {demo.kind === "events" && (
+                        <>
+                          <strong class="mac-event-count">{demo.value}</strong>
+                          <span class="mac-event-timeline" aria-hidden="true">
+                            <i></i>
+                            <i></i>
+                            <i></i>
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  ))}
+                </div>
+
+                <div class="mac-menu-right" aria-hidden="true">
+                  <span class="search-glyph"></span>
+                  <span class="mono">11:10 PM</span>
+                </div>
+              </div>
+
+              <div class="desktop-popovers" aria-live="polite">
+                {menuBarDemos.map((demo, index) => (
+                  <figure
+                    class={index === 0 ? "desktop-popover is-active" : "desktop-popover"}
+                    data-menu-popover
+                    data-demo-index={index}
+                  >
+                    <span class="desktop-popover-arrow" aria-hidden="true"></span>
+                    <div class="desktop-popover-frame">
+                      <picture>
+                        <source
+                          type="image/webp"
+                          srcset={index === 0 ? webpSrc(demo.src) : undefined}
+                          data-srcset={index === 0 ? undefined : webpSrc(demo.src)}
+                        />
+                        <img
+                          src={index === 0 ? demo.src : undefined}
+                          data-src={index === 0 ? undefined : demo.src}
+                          alt={demo.alt}
+                          width="860"
+                          height="1240"
+                          loading={index === 0 ? "eager" : "lazy"}
+                          decoding="async"
+                          fetchpriority={index === 0 ? "high" : "low"}
+                        />
+                      </picture>
+                      <figcaption>
+                        <span>{demo.title}</span>
+                      </figcaption>
+                    </div>
+                  </figure>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-bar-scroll-steps" data-menu-steps>
+          {menuBarDemos.map((demo, index) => (
+            <article class={index === 0 ? "menu-step is-active" : "menu-step"} data-menu-step data-demo-index={index}>
+              <span class="mono">{String(index + 1).padStart(2, "0")}</span>
+              <h3>{demo.title}</h3>
+              <p>{demo.copy}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <script is:inline>
+      (function () {
+        var root = document.querySelector("[data-menu-bar-story]");
+        if (!root) return;
+
+        var stage = root.querySelector("[data-menu-stage]");
+        var desktop = root.querySelector(".mac-desktop");
+        var stepsScroller = root.querySelector("[data-menu-steps]");
+        var tabScroller = root.querySelector(".mac-menu-items");
+        var tabs = Array.prototype.slice.call(root.querySelectorAll("[data-menu-tab]"));
+        var popovers = Array.prototype.slice.call(root.querySelectorAll("[data-menu-popover]"));
+        var steps = Array.prototype.slice.call(root.querySelectorAll("[data-menu-step]"));
+        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var mobileStepsQuery = window.matchMedia("(max-width: 720px)");
+        var activeIndex = 0;
+        var ticking = false;
+        var stepsTicking = false;
+        var stepObserver;
+
+        function isMobileSteps() {
+          return mobileStepsQuery.matches;
+        }
+
+        function loadPopoverImage(index) {
+          var popover = popovers[index];
+          if (!popover) return;
+
+          var source = popover.querySelector("source[data-srcset]");
+          if (source) {
+            source.setAttribute("srcset", source.getAttribute("data-srcset"));
+            source.removeAttribute("data-srcset");
+          }
+
+          var image = popover.querySelector("img[data-src]");
+          if (image) {
+            image.setAttribute("src", image.getAttribute("data-src"));
+            image.removeAttribute("data-src");
+          }
+        }
+
+        function setActive(index, options) {
+          options = options || {};
+          var nextIndex = Number(index);
+          if (!isFinite(nextIndex)) nextIndex = 0;
+          nextIndex = Math.max(0, Math.min(steps.length - 1, nextIndex));
+          var changed = nextIndex !== activeIndex;
+          activeIndex = nextIndex;
+          loadPopoverImage(activeIndex);
+          if (stage) stage.style.setProperty("--active-index", String(activeIndex));
+
+          tabs.forEach(function (tab, tabIndex) {
+            var isActive = tabIndex === activeIndex;
+            tab.classList.toggle("is-active", isActive);
+            tab.setAttribute("aria-pressed", isActive ? "true" : "false");
+          });
+
+          popovers.forEach(function (popover, popoverIndex) {
+            popover.classList.toggle("is-active", popoverIndex === activeIndex);
+          });
+
+          steps.forEach(function (step, stepIndex) {
+            step.classList.toggle("is-active", stepIndex === activeIndex);
+          });
+
+          if (changed) {
+            window.requestAnimationFrame(centerActiveTab);
+            if (options.centerStep) {
+              window.requestAnimationFrame(centerActiveStep);
+            }
+          }
+          window.requestAnimationFrame(syncPopoverAnchor);
+        }
+
+        function centerActiveTab() {
+          if (!tabScroller || !isMobileSteps()) return;
+
+          var activeTab = tabs[activeIndex];
+          if (!activeTab) return;
+
+          var maxScrollLeft = Math.max(0, tabScroller.scrollWidth - tabScroller.clientWidth);
+          var targetLeft = activeTab.offsetLeft - (tabScroller.clientWidth - activeTab.offsetWidth) / 2;
+          var scrollLeft = Math.max(0, Math.min(maxScrollLeft, targetLeft));
+          tabScroller.scrollTo({ left: scrollLeft, behavior: reduceMotion ? "auto" : "smooth" });
+        }
+
+        function centerActiveStep() {
+          if (!stepsScroller || !isMobileSteps()) return;
+
+          var activeStep = steps[activeIndex];
+          if (!activeStep) return;
+
+          var maxScrollLeft = Math.max(0, stepsScroller.scrollWidth - stepsScroller.clientWidth);
+          var targetLeft = activeStep.offsetLeft - (stepsScroller.clientWidth - activeStep.offsetWidth) / 2;
+          var scrollLeft = Math.max(0, Math.min(maxScrollLeft, targetLeft));
+          stepsScroller.scrollTo({ left: scrollLeft, behavior: "auto" });
+        }
+
+        function scrollStepIntoView(index) {
+          var target = steps[index];
+          if (!target) return;
+
+          target.scrollIntoView({
+            behavior: reduceMotion ? "auto" : "smooth",
+            block: isMobileSteps() ? "nearest" : "center",
+            inline: isMobileSteps() ? "center" : "nearest"
+          });
+        }
+
+        function pickCenteredStep() {
+          if (steps.length === 0) return;
+
+          var horizontal = isMobileSteps();
+          var rootRect = horizontal && stepsScroller
+            ? stepsScroller.getBoundingClientRect()
+            : {
+              left: 0,
+              right: window.innerWidth,
+              top: 0,
+              bottom: window.innerHeight,
+              width: window.innerWidth,
+              height: window.innerHeight
+            };
+          var rootCenter = horizontal
+            ? rootRect.left + rootRect.width / 2
+            : rootRect.top + rootRect.height / 2;
+          var bestIndex = activeIndex;
+          var bestDistance = Infinity;
+
+          steps.forEach(function (step, stepIndex) {
+            var rect = step.getBoundingClientRect();
+            var isVisible = horizontal
+              ? rect.right > rootRect.left && rect.left < rootRect.right
+              : rect.bottom > rootRect.top && rect.top < rootRect.bottom;
+            if (!isVisible) return;
+
+            var stepCenter = horizontal
+              ? rect.left + rect.width / 2
+              : rect.top + rect.height / 2;
+            var distance = Math.abs(stepCenter - rootCenter);
+            if (distance < bestDistance) {
+              bestDistance = distance;
+              bestIndex = stepIndex;
+            }
+          });
+
+          if (bestDistance < Infinity) {
+            setActive(bestIndex);
+          }
+        }
+
+        function requestStepPick() {
+          if (stepsTicking) return;
+          stepsTicking = true;
+          window.requestAnimationFrame(function () {
+            stepsTicking = false;
+            pickCenteredStep();
+          });
+        }
+
+        function syncPopoverAnchor() {
+          if (!stage || !desktop || tabs.length === 0 || popovers.length === 0) return;
+
+          var activeTab = tabs[activeIndex];
+          var activePopover = popovers[activeIndex];
+          if (!activeTab || !activePopover) return;
+
+          var desktopRect = desktop.getBoundingClientRect();
+          var tabRect = activeTab.getBoundingClientRect();
+          var popoverRect = activePopover.getBoundingClientRect();
+          var popoverWidth = Math.min(popoverRect.width || 370, Math.max(1, desktopRect.width - 28));
+          var desiredCenter = tabRect.left - desktopRect.left + tabRect.width / 2;
+          var minCenter = 14 + popoverWidth / 2;
+          var maxCenter = Math.max(minCenter, desktopRect.width - 14 - popoverWidth / 2);
+          var popoverCenter = Math.min(maxCenter, Math.max(minCenter, desiredCenter));
+          var popoverLeft = popoverCenter - popoverWidth / 2;
+          var arrowLeft = Math.min(popoverWidth - 18, Math.max(18, desiredCenter - popoverLeft));
+
+          stage.style.setProperty("--popover-center", popoverCenter.toFixed(1) + "px");
+          stage.style.setProperty("--arrow-left", arrowLeft.toFixed(1) + "px");
+        }
+
+        function updateParallax() {
+          ticking = false;
+          syncPopoverAnchor();
+        }
+
+        function requestParallax() {
+          if (ticking) return;
+          ticking = true;
+          window.requestAnimationFrame(updateParallax);
+        }
+
+        tabs.forEach(function (tab) {
+          tab.addEventListener("click", function () {
+            var index = Number(tab.getAttribute("data-demo-index"));
+            scrollStepIntoView(index);
+            setActive(index, { centerStep: true });
+          });
+        });
+
+        function setupStepObserver() {
+          if (stepObserver) {
+            stepObserver.disconnect();
+          }
+
+          if (!("IntersectionObserver" in window)) return;
+
+          stepObserver = new IntersectionObserver(
+            requestStepPick,
+            isMobileSteps()
+              ? { root: stepsScroller, rootMargin: "0px", threshold: [0, 0.4, 0.7, 1] }
+              : { rootMargin: "-38% 0px -38% 0px", threshold: [0, 0.01, 0.4, 0.7, 1] }
+          );
+
+          steps.forEach(function (step) {
+            stepObserver.observe(step);
+          });
+        }
+
+        if (stepsScroller) {
+          stepsScroller.addEventListener("scroll", requestStepPick, { passive: true });
+        }
+        window.addEventListener("scroll", function () {
+          requestParallax();
+          if (!isMobileSteps()) {
+            requestStepPick();
+          }
+        }, { passive: true });
+        window.addEventListener("resize", function () {
+          setupStepObserver();
+          requestParallax();
+          if (!isMobileSteps()) {
+            requestStepPick();
+          }
+          syncPopoverAnchor();
+        });
+        if (mobileStepsQuery.addEventListener) {
+          mobileStepsQuery.addEventListener("change", setupStepObserver);
+        } else if (mobileStepsQuery.addListener) {
+          mobileStepsQuery.addListener(setupStepObserver);
+        }
+        setupStepObserver();
+        steps.forEach(function (step) {
+          step.setAttribute("tabindex", "0");
+          step.addEventListener("click", function () {
+            var index = Number(step.getAttribute("data-demo-index"));
+            setActive(index, { centerStep: true });
+          });
+          step.addEventListener("keydown", function (event) {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            var index = Number(step.getAttribute("data-demo-index"));
+            setActive(index, { centerStep: true });
+          });
+        });
+        setActive(0, { centerStep: true });
+        requestParallax();
+      })();
+    </script>
+
+    <section class="metric-band" aria-label="StarBar telemetry examples">
+      <div class="metric-band-inner">
+        <div class="metric-tile">
+          <span class="metric-label">Ping success</span>
+          <strong class="mono" data-telemetry-metric="ping">99.8<span>%</span></strong>
+          <small>last 15 minutes</small>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Latency</span>
+          <strong class="mono" data-telemetry-metric="latency">20<span> ms</span></strong>
+          <small>median</small>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Power draw</span>
+          <strong class="mono" data-telemetry-metric="power">21<span> W</span></strong>
+          <small>average</small>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Events</span>
+          <strong class="mono">3</strong>
+          <small>recent outages</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="everything" id="everything">
+      <div class="section-head section-head-split">
+        <div>
+          <span class="section-label">StarBar toolkit</span>
+          <h2>Everything in your menu bar.</h2>
+        </div>
+        <p>
+          The menu bar can be a real work surface. StarBar narrows that idea to
+          Starlink: the quick number up top, the full diagnostic stack one click
+          below.
+        </p>
+      </div>
+
+      <div class="toolkit-grid" aria-label="Everything StarBar can show">
+        <a class="toolkit-card" href="/features/latency/">
+          <span class="toolkit-tag mono">Menu bar</span>
+          <div class="toolkit-preview" aria-hidden="true">
+            <div class="menu-render menu-render-stacked">
+              <span>LATENCY</span>
+              <strong class="mono" data-telemetry-value="latency">24 ms</strong>
+            </div>
+          </div>
+          <h3>Latency</h3>
+          <p>Show the current Starlink round-trip time in milliseconds.</p>
+        </a>
+        <a class="toolkit-card" href="/features/latency/">
+          <span class="toolkit-tag mono">Menu bar</span>
+          <div class="toolkit-preview" aria-hidden="true">
+            <div class="menu-render menu-render-stacked menu-render-ping">
+              <span>PING</span>
+              <strong class="mono" data-telemetry-value="ping">99.8%</strong>
+            </div>
+          </div>
+          <h3>Ping success</h3>
+          <p>Keep recent packet success visible when calls or games feel unstable.</p>
+        </a>
+        <a class="toolkit-card" href="/features/">
+          <span class="toolkit-tag mono">Menu bar</span>
+          <div class="toolkit-preview" aria-hidden="true">
+            <div class="menu-render menu-render-throughput">
+              <span><b>↑</b><strong class="mono" data-telemetry-throughput-amount="upload">38</strong><em data-telemetry-throughput-unit="upload">KB/s</em></span>
+              <span><b>↓</b><strong class="mono" data-telemetry-throughput-amount="download">1.0</strong><em data-telemetry-throughput-unit="download">MB/s</em></span>
+            </div>
+          </div>
+          <h3>Throughput</h3>
+          <p>See live upload and download movement without opening a dashboard.</p>
+        </a>
+        <a class="toolkit-card" href="/features/power-draw/">
+          <span class="toolkit-tag mono">Menu bar</span>
+          <div class="toolkit-preview" aria-hidden="true">
+            <div class="menu-render menu-render-stacked">
+              <span>POWER</span>
+              <strong class="mono" data-telemetry-value="power">21 W</strong>
+            </div>
+          </div>
+          <h3>Power draw</h3>
+          <p>Watch terminal power in watts, useful for mobile and off-grid setups.</p>
+        </a>
+        <a class="toolkit-card" href="/resources/is-starlink-down/">
+          <span class="toolkit-tag mono">Menu bar</span>
+          <div class="toolkit-preview" aria-hidden="true">
+            <div class="menu-render menu-render-stacked menu-render-events">
+              <span>EVENTS</span>
+              <strong class="mono">3</strong>
+            </div>
+          </div>
+          <h3>Events & outages</h3>
+          <p>Read recent outage reasons, duration, severity, and source.</p>
+        </a>
+        <a class="toolkit-card" href="/resources/starlink-obstruction-map/">
+          <span class="toolkit-tag mono">Dish</span>
+          <div class="toolkit-preview" aria-hidden="true">
+            <div class="obstruction-preview">
+              <span></span><span></span><span></span><span></span><span></span>
+              <strong class="mono">6.8%</strong>
+            </div>
+          </div>
+          <h3>Obstructions</h3>
+          <p>Compare obstructed sky, mapped coverage, and event history.</p>
+        </a>
+        <a class="toolkit-card" href="/resources/starlink-obstruction-map/">
+          <span class="toolkit-tag mono">Dish</span>
+          <div class="toolkit-preview" aria-hidden="true">
+            <div class="compass-preview">
+              <span>N</span>
+              <b></b>
+              <em>Determining</em>
+            </div>
+          </div>
+          <h3>Alignment</h3>
+          <p>Check orientation, compass context, and whether the dish is still determining position.</p>
+        </a>
+        <a class="toolkit-card" href="/features/">
+          <span class="toolkit-tag mono">Dish</span>
+          <div class="toolkit-preview" aria-hidden="true">
+            <div class="hardware-preview">
+              <span>Terminal</span>
+              <strong>Starlink Mini</strong>
+              <em class="mono">mini1_prod2</em>
+            </div>
+          </div>
+          <h3>Hardware</h3>
+          <p>Identify Mini, Standard, High Performance, router generation, and firmware context.</p>
+        </a>
+        <a class="toolkit-card" href="/resources/starlink-local-api/">
+          <span class="toolkit-tag mono">Router</span>
+          <div class="toolkit-preview" aria-hidden="true">
+            <div class="device-preview">
+              <div>
+                <strong>This Mac</strong>
+                <span class="mono">192.168.1.77</span>
+              </div>
+              <i></i>
+            </div>
+          </div>
+          <h3>Network clients</h3>
+          <p>See this Mac, connected devices, interface, signal, SNR, Rx, and Tx.</p>
+        </a>
+        <a class="toolkit-card" href="/resources/starlink-local-api/">
+          <span class="toolkit-tag mono">Router</span>
+          <div class="toolkit-preview" aria-hidden="true">
+            <div class="radio-preview">
+              <span>5 GHz</span>
+              <strong class="mono">-72 dBm</strong>
+              <em class="mono">48 C</em>
+            </div>
+          </div>
+          <h3>Radios & interfaces</h3>
+          <p>Inspect bands, temperatures, traffic, Ethernet, bridge, and Wi-Fi details.</p>
+        </a>
+        <a class="toolkit-card" href="/resources/starlink-speed-test-latency-ping/">
+          <span class="toolkit-tag mono">Menu bar</span>
+          <div class="toolkit-preview" aria-hidden="true">
+            <div class="menu-render menu-render-stacked menu-render-speed">
+              <span>SPEED</span>
+              <strong class="mono">8.0 Mbps</strong>
+            </div>
+          </div>
+          <h3>Speed test</h3>
+          <p>Run the Starlink router speed test and compare reported local telemetry.</p>
+        </a>
+        <a class="toolkit-card" href="/features/">
+          <span class="toolkit-tag mono">Status</span>
+          <div class="toolkit-preview" aria-hidden="true">
+            <div class="menu-render menu-render-normal menu-render-warning">
+              <span class="symbol">△</span>
+              <strong>Obstructed</strong>
+            </div>
+            <div class="partial-preview">
+              <span>Subscription</span>
+              <strong class="mono">--</strong>
+            </div>
+          </div>
+          <h3>Partial data</h3>
+          <p>Know when subscription, account, router, or dish fields are not exposed locally.</p>
+        </a>
+      </div>
+    </section>
+
+    <script is:inline>
+      (function () {
+        var startedAt = performance.now();
+        var updateInterval = 900;
+        var sampleCount = 64;
+        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var intervalId;
+
+        function average(values) {
+          if (!values.length) return 0;
+          return values.reduce(function (total, value) {
+            return total + value;
+          }, 0) / values.length;
+        }
+
+        function median(values) {
+          if (!values.length) return 0;
+          var sorted = values.slice().sort(function (a, b) {
+            return a - b;
+          });
+          return sorted[Math.floor(sorted.length / 2)];
+        }
+
+        function narrowPulse(x, frequency, sharpness) {
+          return Math.pow(Math.max(0, Math.sin(x * frequency)), sharpness);
+        }
+
+        function noise(x) {
+          var raw = Math.sin(x * 12.9898 + Math.cos(x * 3.7) * 78.233) * 43758.5453;
+          return raw - Math.floor(raw);
+        }
+
+        function latencySamples(phase) {
+          return Array.from({ length: sampleCount }, function (_, index) {
+            var x = phase + index * 0.42;
+            var baseline = 27 + Math.sin(x * 0.28) * 4 + Math.cos(x * 0.11) * 3;
+            var jitter = (noise(x * 1.9) - 0.5) * 8;
+            var obstructionSpike = narrowPulse(x + 0.4, 0.38, 18) * 54;
+            var networkSpike = narrowPulse(x + 1.9, 0.93, 24) * 26;
+            return Math.max(17, baseline + jitter + obstructionSpike + networkSpike);
+          });
+        }
+
+        function downloadSamples(phase) {
+          return Array.from({ length: sampleCount }, function (_, index) {
+            var x = phase + index * 0.46;
+            var idle = 0.35 + noise(x * 1.7) * 3.2;
+            var shoulder = Math.max(0, Math.sin(x * 0.23)) * 10;
+            var largeBurst = narrowPulse(x, 0.31, 7) * 126;
+            var shortBurst = narrowPulse(x + 1.6, 0.67, 18) * 52;
+            var syncBurst = narrowPulse(x + 3.1, 1.7, 30) * 18;
+            var fade = 0.72 + noise(x * 0.23) * 0.28;
+            return Math.max(0.05, (idle + shoulder + largeBurst + shortBurst + syncBurst) * fade);
+          });
+        }
+
+        function uploadSamples(phase) {
+          return Array.from({ length: sampleCount }, function (_, index) {
+            var x = phase + index * 0.49;
+            var idle = 0.06 + noise(x * 2.3) * 0.45;
+            var callBurst = narrowPulse(x + 0.8, 0.43, 9) * 7.2;
+            var ackBurst = narrowPulse(x + 2.2, 1.15, 20) * 2.8;
+            return Math.max(0.03, idle + callBurst + ackBurst);
+          });
+        }
+
+        function powerSamples(phase, downloads) {
+          return downloads.map(function (download, index) {
+            var x = phase + index * 0.34;
+            var thermalPulse = narrowPulse(x + 0.2, 0.36, 9) * 5.5;
+            var load = Math.min(17, download / 7.4);
+            return Math.max(23, 29 + Math.sin(x * 0.18) * 2.8 + noise(x * 1.4) * 2.4 + load + thermalPulse);
+          });
+        }
+
+        function pingSamples(phase) {
+          return Array.from({ length: sampleCount }, function (_, index) {
+            var x = phase + index * 0.44;
+            var obstructionDrop = narrowPulse(x + 0.9, 0.41, 22) * 0.085;
+            var microDrop = narrowPulse(x + 2.2, 1.2, 34) * 0.032;
+            var randomDrop = noise(x * 2.7) > 0.91 ? noise(x * 8.1) * 0.026 : 0;
+            return Math.min(1, Math.max(0.88, 0.999 - obstructionDrop - microDrop - randomDrop));
+          });
+        }
+
+        function formatNumber(value, digits) {
+          return value.toFixed(digits).replace(/\.0$/, "");
+        }
+
+        function formatPing(percent) {
+          if (percent >= 99.95) return "100%";
+          return formatNumber(percent, 1) + "%";
+        }
+
+        function formatThroughput(mbps) {
+          var kbps = Math.max(0, mbps * 125);
+          if (kbps < 1000) {
+            return {
+              amount: String(Math.round(kbps)),
+              unit: "KB/s"
+            };
+          }
+
+          var mbpsPerSecond = kbps / 1000;
+          var digits = mbpsPerSecond < 10 ? 1 : 0;
+          var amount = formatNumber(mbpsPerSecond, digits);
+          return {
+            amount: amount,
+            unit: "MB/s"
+          };
+        }
+
+        function writeText(element, value) {
+          if (!element || element.textContent === value) return;
+          element.textContent = value;
+        }
+
+        function writeHTML(element, value) {
+          if (!element || element.innerHTML === value) return;
+          element.innerHTML = value;
+        }
+
+        function writeSelector(selector, value) {
+          document.querySelectorAll(selector).forEach(function (element) {
+            writeText(element, value);
+          });
+        }
+
+        function tick() {
+          var phase = ((performance.now() - startedAt) / 1000) / 2.4;
+          var latencies = latencySamples(phase);
+          var downloads = downloadSamples(phase);
+          var uploads = uploadSamples(phase);
+          var powers = powerSamples(phase, downloads);
+          var pings = pingSamples(phase);
+
+          var latestLatency = Math.round(latencies[latencies.length - 1]) + " ms";
+          var medianLatency = Math.round(median(latencies));
+          var ping = formatPing(average(pings) * 100);
+          var currentPower = Math.round(powers[powers.length - 1]) + " W";
+          var averagePower = Math.round(average(powers));
+          var upload = formatThroughput(uploads[uploads.length - 1]);
+          var download = formatThroughput(downloads[downloads.length - 1]);
+
+          writeSelector('[data-telemetry-value="latency"]', latestLatency);
+          writeSelector('[data-telemetry-value="ping"]', ping);
+          writeSelector('[data-telemetry-value="power"]', currentPower);
+          writeSelector('[data-telemetry-throughput-amount="upload"]', upload.amount);
+          writeSelector('[data-telemetry-throughput-unit="upload"]', upload.unit);
+          writeSelector('[data-telemetry-throughput-amount="download"]', download.amount);
+          writeSelector('[data-telemetry-throughput-unit="download"]', download.unit);
+
+          writeHTML(document.querySelector('[data-telemetry-metric="ping"]'), ping.replace("%", "<span>%</span>"));
+          writeHTML(document.querySelector('[data-telemetry-metric="latency"]'), medianLatency + "<span> ms</span>");
+          writeHTML(document.querySelector('[data-telemetry-metric="power"]'), averagePower + "<span> W</span>");
+        }
+
+        function shouldRun() {
+          return !reduceMotion && !document.hidden;
+        }
+
+        function start() {
+          if (intervalId || !shouldRun()) return;
+          intervalId = window.setInterval(tick, updateInterval);
+        }
+
+        function stop() {
+          if (!intervalId) return;
+          window.clearInterval(intervalId);
+          intervalId = undefined;
+        }
+
+        function syncRunning() {
+          if (shouldRun()) {
+            start();
+          } else {
+            stop();
+          }
+        }
+
+        tick();
+        start();
+        document.addEventListener("visibilitychange", syncRunning);
+      })();
+    </script>
+
+    <section class="faq" id="faq">
+      <div class="faq-inner">
+        <div class="faq-head">
+          <span class="section-label">FAQ</span>
+          <h2>Frequently asked.</h2>
+        </div>
+
+        <div class="faq-list" data-faq-list>
+          <details data-faq-item open>
+            <summary>Does StarBar need my Starlink account?</summary>
+            <div class="faq-panel">
+              <p>
+                Not for the core diagnostics. StarBar is built around local
+                Starlink telemetry on your network. Account-only fields, like some
+                subscription details, are labeled when the local endpoints do not
+                expose them.
+              </p>
+            </div>
+          </details>
+          <details data-faq-item>
+            <summary>Which Starlink models does it understand?</summary>
+            <div class="faq-panel">
+              <p>
+                The app recognizes local hardware context for Starlink Mini,
+                Standard, High Performance, and router generations when those
+                identifiers are present in telemetry.
+              </p>
+            </div>
+          </details>
+          <details data-faq-item>
+            <summary>What can live directly in the menu bar?</summary>
+            <div class="faq-panel">
+              <p>
+                Status, latency, throughput, ping success, power draw, and
+                satellite detail. The popover adds charts, events, network,
+                obstructions, alignment, hardware, speed test, settings, and
+                support.
+              </p>
+            </div>
+          </details>
+          <details data-faq-item>
+            <summary>Why are some values sometimes blank?</summary>
+            <div class="faq-panel">
+              <p>
+                Starlink local telemetry varies by router state, firmware,
+                hardware, setup mode, and whether the dish or router is reachable.
+                StarBar shows partial telemetry plainly instead of filling gaps
+                with guesses.
+              </p>
+            </div>
+          </details>
+          <details data-faq-item>
+            <summary>Is StarBar affiliated with Starlink?</summary>
+            <div class="faq-panel">
+              <p>
+                No. StarBar is an independent macOS utility for reading local
+                Starlink telemetry. It is not affiliated with, endorsed by, or
+                sponsored by Starlink, SpaceX, or Apple.
+              </p>
+            </div>
+          </details>
+          <details data-faq-item>
+            <summary>What macOS version does it target?</summary>
+            <div class="faq-panel">
+              <p>
+                The current app targets macOS 14 or later and is built as a native
+                menu bar app with SwiftUI and AppKit.
+              </p>
+            </div>
+          </details>
+
+          <h3 class="faq-group-label">Purchase questions</h3>
+          {purchaseFaq.map((item) => (
+            <details data-faq-item>
+              <summary>{item.question}</summary>
+              <div class="faq-panel">
+                <p>{item.answer}</p>
+              </div>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <script is:inline>
+      (function () {
+        var list = document.querySelector("[data-faq-list]");
+        if (!list) return;
+
+        var items = Array.prototype.slice.call(list.querySelectorAll("[data-faq-item]"));
+        var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var animations = new WeakMap();
+
+        function stopAnimation(item) {
+          var animation = animations.get(item);
+          if (animation) {
+            animation.cancel();
+            animations.delete(item);
+          }
+        }
+
+        function cleanPanel(panel) {
+          panel.style.height = "";
+          panel.style.opacity = "";
+          panel.style.transform = "";
+          panel.style.overflow = "";
+        }
+
+        function openItem(item) {
+          var panel = item.querySelector(".faq-panel");
+          if (!panel || item.open) return;
+
+          stopAnimation(item);
+          if (reduceMotion) {
+            item.open = true;
+            cleanPanel(panel);
+            return;
+          }
+
+          item.open = true;
+          panel.style.overflow = "hidden";
+          panel.style.height = "0px";
+          panel.style.opacity = "0";
+          panel.style.transform = "translateY(-4px)";
+
+          var animation = panel.animate(
+            [
+              { height: "0px", opacity: 0, transform: "translateY(-4px)" },
+              { height: panel.scrollHeight + "px", opacity: 1, transform: "translateY(0)" }
+            ],
+            {
+              duration: 260,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+            }
+          );
+
+          animations.set(item, animation);
+          animation.onfinish = function () {
+            cleanPanel(panel);
+            animations.delete(item);
+          };
+          animation.oncancel = function () {
+            animations.delete(item);
+          };
+        }
+
+        function closeItem(item) {
+          var panel = item.querySelector(".faq-panel");
+          if (!panel || !item.open) return;
+
+          stopAnimation(item);
+          if (reduceMotion) {
+            item.open = false;
+            cleanPanel(panel);
+            return;
+          }
+
+          panel.style.overflow = "hidden";
+          panel.style.height = panel.scrollHeight + "px";
+          panel.style.opacity = "1";
+          panel.style.transform = "translateY(0)";
+
+          var animation = panel.animate(
+            [
+              { height: panel.scrollHeight + "px", opacity: 1, transform: "translateY(0)" },
+              { height: "0px", opacity: 0, transform: "translateY(-4px)" }
+            ],
+            {
+              duration: 190,
+              easing: "cubic-bezier(0.25, 1, 0.5, 1)"
+            }
+          );
+
+          animations.set(item, animation);
+          animation.onfinish = function () {
+            item.open = false;
+            cleanPanel(panel);
+            animations.delete(item);
+          };
+          animation.oncancel = function () {
+            animations.delete(item);
+          };
+        }
+
+        items.forEach(function (item) {
+          var summary = item.querySelector("summary");
+          if (!summary) return;
+
+          summary.addEventListener("click", function (event) {
+            event.preventDefault();
+
+            if (item.open) {
+              closeItem(item);
+              return;
+            }
+
+            items.forEach(function (other) {
+              if (other !== item) closeItem(other);
+            });
+            openItem(item);
+          });
+        });
+      })();
+    </script>
+
+    <section class="final-cta" id="download">
+      <div class="final-cta-inner">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h2>Keep Starlink visible without opening another dashboard.</h2>
+        <div class="cta-row">
+          <a class="cta-primary cta-inverse" href={DOWNLOAD_URL}>Download</a>
+          <a class="cta-secondary" href={PURCHASE_URL}>Purchase</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .topbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+  }
+
+  .topbar-inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    min-height: 76px;
+    padding: 0 var(--space-l);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-m);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+    font-size: 19px;
+    font-weight: 700;
+  }
+
+  .topnav {
+    display: flex;
+    gap: 0 var(--space-m);
+  }
+
+  .topnav a {
+    color: var(--ink-2);
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .topnav a:hover {
+    color: var(--ink);
+  }
+
+  .cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s);
+  }
+
+  .cta-primary,
+  .cta-secondary {
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-m);
+    padding: 0 18px;
+    font-weight: 700;
+    transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+  }
+
+  .cta-primary {
+    background: var(--ink);
+    color: var(--black);
+    border: 1px solid var(--ink);
+  }
+
+  .cta-primary:hover {
+    color: var(--black);
+    transform: translateY(-2px);
+  }
+
+  .cta-secondary {
+    color: var(--ink);
+    border: 1px solid var(--hairline-strong);
+    background: rgba(244, 244, 241, 0.04);
+  }
+
+  .cta-secondary:hover {
+    border-color: rgba(244, 244, 241, 0.34);
+    background: rgba(244, 244, 241, 0.07);
+  }
+
+  .menu-bar-story {
+    padding: clamp(84px, 10vw, 132px) var(--space-l) clamp(64px, 9vw, 120px);
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+    background:
+      linear-gradient(rgba(244, 244, 241, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(244, 244, 241, 0.035) 1px, transparent 1px),
+      #080808;
+    background-size: 44px 44px;
+  }
+
+  .menu-bar-story .section-head h1 {
+    max-width: 11ch;
+    margin: var(--space-s) 0 0;
+    color: var(--ink);
+    font-size: 4rem;
+    line-height: 0.9;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  @media (min-width: 760px) {
+    .menu-bar-story .section-head h1 {
+      font-size: 5.75rem;
+      line-height: 0.88;
+    }
+  }
+
+  @media (min-width: 1160px) {
+    .menu-bar-story .section-head h1 {
+      font-size: 7.25rem;
+    }
+  }
+
+  .menu-bar-story-grid {
+    max-width: var(--max);
+    margin: 0 auto;
+    display: grid;
+    gap: var(--space-xl);
+    align-items: start;
+  }
+
+  @media (min-width: 960px) {
+    .menu-bar-story-grid {
+      grid-template-columns: minmax(0, 1.1fr) minmax(290px, 0.55fr);
+    }
+  }
+
+  .desktop-stage-wrap {
+    position: sticky;
+    top: 120px;
+    align-self: start;
+    min-width: 0;
+  }
+
+  .desktop-stage {
+    min-width: 0;
+    will-change: transform;
+  }
+
+  .mac-desktop {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    min-height: 620px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-l);
+    overflow: hidden;
+    background:
+      linear-gradient(148deg, rgba(244, 244, 241, 0.08), transparent 27%),
+      linear-gradient(28deg, transparent 38%, rgba(244, 244, 241, 0.035) 39%, transparent 47%),
+      linear-gradient(122deg, transparent 55%, rgba(244, 244, 241, 0.04) 56%, transparent 68%),
+      #050505;
+    box-shadow: var(--shadow-panel);
+  }
+
+  .mac-menu-bar {
+    position: relative;
+    min-height: 34px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--hairline);
+    background: rgba(18, 18, 18, 0.88);
+    box-shadow: inset 0 -1px 0 rgba(244, 244, 241, 0.04);
+    backdrop-filter: blur(18px);
+  }
+
+  .mac-menu-left,
+  .mac-menu-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--ink-2);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .mac-menu-left span:not(:first-child) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mac-apple {
+    width: 20px;
+    display: inline-grid;
+    place-items: center;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+    font-size: 18px;
+    line-height: 1;
+    transform: translateY(-1px);
+  }
+
+  .mac-active-app {
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1;
+    font-weight: 800;
+  }
+
+  .mac-menu-items {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mac-menu-items::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mac-menu-item {
+    height: 30px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 6px;
+    padding: 0 5px;
+    color: rgba(244, 244, 241, 0.86);
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+    transition: background 180ms cubic-bezier(0.25, 1, 0.5, 1),
+      opacity 180ms cubic-bezier(0.25, 1, 0.5, 1),
+      color 180ms cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  .mac-menu-item:hover,
+  .mac-menu-item.is-active {
+    color: var(--ink);
+    background: rgba(244, 244, 241, 0.12);
+    opacity: 1;
+  }
+
+  .mac-menu-item-status {
+    width: 96px;
+    gap: 6px;
+    justify-content: flex-start;
+  }
+
+  .mac-menu-item-status strong {
+    display: block;
+    color: inherit;
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 600;
+  }
+
+  .mac-status-symbol {
+    position: relative;
+    width: 12px;
+    height: 11px;
+    flex: 0 0 auto;
+    background: currentColor;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    opacity: 0.9;
+  }
+
+  .mac-status-symbol::after {
+    content: "!";
+    position: absolute;
+    inset: 2px 0 0;
+    color: #121212;
+    font-size: 7px;
+    line-height: 1;
+    font-weight: 800;
+    text-align: center;
+  }
+
+  .mac-menu-item-stacked {
+    width: 52px;
+    justify-content: flex-start;
+  }
+
+  .mac-menu-mode-power {
+    justify-content: center;
+  }
+
+  .mac-menu-stack {
+    display: grid;
+    align-content: center;
+    gap: 0;
+    min-width: 0;
+    line-height: 1;
+  }
+
+  .mac-menu-stack span {
+    color: inherit;
+    font-size: 7.5px;
+    line-height: 0.95;
+    font-weight: 650;
+  }
+
+  .mac-menu-stack strong {
+    color: inherit;
+    font-size: 10px;
+    line-height: 1.04;
+    font-weight: 650;
+  }
+
+  .mac-menu-item-throughput {
+    width: 76px;
+  }
+
+  .mac-menu-throughput {
+    display: grid;
+    gap: 0;
+    width: 66px;
+    line-height: 1;
+  }
+
+  .mac-menu-throughput span {
+    display: grid;
+    grid-template-columns: 8px 1fr auto;
+    align-items: center;
+    gap: 4px;
+    min-height: 10px;
+    color: inherit;
+  }
+
+  .mac-menu-throughput b {
+    font-size: 9px;
+    line-height: 1;
+    font-weight: 650;
+  }
+
+  .mac-menu-throughput strong,
+  .mac-menu-throughput em {
+    color: inherit;
+    font-size: 9px;
+    line-height: 1;
+    font-style: normal;
+    font-weight: 550;
+  }
+
+  .mac-menu-throughput strong {
+    text-align: right;
+  }
+
+  .mac-menu-item-events {
+    width: 82px;
+    gap: 6px;
+    color: var(--danger);
+  }
+
+  .mac-event-count {
+    min-width: 12px;
+    color: currentColor;
+    font-size: 9.5px;
+    line-height: 1;
+    font-weight: 650;
+    text-align: left;
+  }
+
+  .mac-event-timeline {
+    position: relative;
+    width: 55px;
+    height: 14px;
+    display: block;
+  }
+
+  .mac-event-timeline::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    border-top: 1px dashed rgba(244, 244, 241, 0.22);
+  }
+
+  .mac-event-timeline i {
+    position: absolute;
+    top: 2px;
+    width: 2px;
+    height: 11px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  .mac-event-timeline i:nth-child(1) {
+    left: 3px;
+  }
+
+  .mac-event-timeline i:nth-child(2) {
+    left: 30px;
+  }
+
+  .mac-event-timeline i:nth-child(3) {
+    right: 2px;
+    height: 7px;
+    top: 4px;
+  }
+
+  .mac-menu-right {
+    justify-content: flex-end;
+    gap: 10px;
+    color: var(--ink);
+    font-size: 10px;
+  }
+
+  .search-glyph {
+    width: 14px;
+    height: 14px;
+    position: relative;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    opacity: 0.84;
+  }
+
+  .search-glyph::after {
+    content: "";
+    width: 6px;
+    height: 2px;
+    position: absolute;
+    right: -5px;
+    bottom: -2px;
+    border-radius: 999px;
+    background: var(--ink);
+    transform: rotate(45deg);
+    transform-origin: center;
+  }
+
+  .desktop-popovers {
+    position: relative;
+    height: 574px;
+  }
+
+  .desktop-popover {
+    position: absolute;
+    top: 8px;
+    left: var(--popover-center, 50%);
+    width: min(370px, 62%);
+    margin: 0;
+    border: 0;
+    overflow: visible;
+    opacity: 0;
+    pointer-events: none;
+    background: transparent;
+    transform: translate3d(-50%, 12px, 0) scale(0.96);
+    transition: opacity 260ms cubic-bezier(0.25, 1, 0.5, 1),
+      transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .desktop-popover.is-active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+
+  .desktop-popover-arrow {
+    position: absolute;
+    top: -8px;
+    left: var(--arrow-left, 50%);
+    z-index: 3;
+    width: 16px;
+    height: 9px;
+    transform: translateX(-50%);
+    background: var(--hairline-strong);
+    clip-path: polygon(50% 0, 0 100%, 100% 100%);
+  }
+
+  .desktop-popover-arrow::after {
+    content: "";
+    position: absolute;
+    inset: 1px 1px 0;
+    background: var(--black);
+    clip-path: polygon(50% 0, 0 100%, 100% 100%);
+  }
+
+  .desktop-popover-frame {
+    position: relative;
+    max-height: 520px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--black);
+    box-shadow: 0 28px 84px rgba(0, 0, 0, 0.62);
+  }
+
+  .desktop-popover-frame picture {
+    display: block;
+    aspect-ratio: 860 / 1240;
+  }
+
+  .desktop-popover-frame img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .desktop-popover figcaption {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-s);
+    padding: 8px 10px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-m);
+    background: rgba(5, 5, 5, 0.78);
+    backdrop-filter: blur(12px);
+  }
+
+  .desktop-popover figcaption span {
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .desktop-popover figcaption strong {
+    color: var(--ink);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .menu-bar-scroll-steps {
+    display: grid;
+    gap: var(--space-l);
+  }
+
+  .menu-step {
+    min-height: 42svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-s);
+    padding: var(--space-l);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background:
+      linear-gradient(180deg, rgba(244, 244, 241, 0.035), transparent),
+      var(--surface);
+    opacity: 0.52;
+    transition: opacity 180ms cubic-bezier(0.25, 1, 0.5, 1),
+      border-color 180ms cubic-bezier(0.25, 1, 0.5, 1),
+      transform 180ms cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  .menu-step.is-active {
+    opacity: 1;
+    border-color: var(--hairline-strong);
+    transform: translateY(-2px);
+  }
+
+  .menu-step > span {
+    color: var(--accent);
+    font-size: 12px;
+  }
+
+  .menu-step h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 28px;
+    line-height: 1.05;
+  }
+
+  .menu-step p {
+    margin: 0;
+    color: var(--ink-2);
+    line-height: 1.6;
+  }
+
+  .metric-band {
+    border-bottom: 1px solid var(--hairline);
+    background: #070707;
+  }
+
+  .metric-band-inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: var(--space-l);
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  @media (min-width: 700px) {
+    .metric-band-inner {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .metric-tile {
+    display: grid;
+    gap: 5px;
+    padding: var(--space-m);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background: var(--surface);
+  }
+
+  .metric-label,
+  .metric-tile small {
+    color: var(--ink-3);
+    font-size: 12px;
+  }
+
+  .metric-tile strong {
+    color: var(--ink);
+    font-size: clamp(28px, 5vw, 42px);
+    line-height: 1;
+    font-weight: 700;
+  }
+
+  .metric-tile strong span {
+    color: var(--ink-2);
+    font-size: 0.46em;
+  }
+
+  .everything,
+  .faq {
+    padding: clamp(64px, 9vw, 120px) var(--space-l);
+  }
+
+  .section-head {
+    max-width: var(--max);
+    margin: 0 auto var(--space-xl);
+    min-width: 0;
+  }
+
+  .section-head-split {
+    display: grid;
+    gap: var(--space-l);
+    align-items: end;
+    min-width: 0;
+  }
+
+  @media (min-width: 900px) {
+    .section-head-split {
+      grid-template-columns: minmax(0, 0.9fr) minmax(320px, 0.62fr);
+    }
+  }
+
+  .section-head p {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 17px;
+    line-height: 1.62;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .section-head h2,
+  .faq-head h2,
+  .final-cta h2 {
+    margin: var(--space-s) 0 0;
+    color: var(--ink);
+    font-size: clamp(34px, 5.6vw, 64px);
+    line-height: 0.98;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  .everything {
+    background: var(--bg);
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .toolkit-grid {
+    max-width: var(--max);
+    margin: 0 auto;
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  @media (min-width: 680px) {
+    .toolkit-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1040px) {
+    .toolkit-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .toolkit-card {
+    min-height: 236px;
+    padding: var(--space-m);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background:
+      linear-gradient(180deg, rgba(244, 244, 241, 0.035), transparent 64%),
+      var(--surface);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .toolkit-card:hover {
+    border-color: var(--hairline-strong);
+    background:
+      linear-gradient(180deg, rgba(244, 244, 241, 0.055), transparent 64%),
+      var(--surface-2);
+  }
+
+  .toolkit-tag {
+    color: var(--accent);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .toolkit-preview {
+    min-height: 78px;
+    margin: var(--space-m) 0 var(--space-l);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .menu-render {
+    min-width: 74px;
+    min-height: 32px;
+    border: 1px solid rgba(244, 244, 241, 0.16);
+    border-radius: 999px;
+    background:
+      linear-gradient(180deg, rgba(244, 244, 241, 0.1), rgba(244, 244, 241, 0.045)),
+      #171717;
+    color: var(--ink);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+  }
+
+  .menu-render-stacked {
+    padding: 5px 14px 4px;
+    display: grid;
+    place-items: center;
+    gap: 1px;
+  }
+
+  .menu-render-ping {
+    place-items: start;
+    align-content: center;
+  }
+
+  .menu-render-events {
+    border-color: rgba(239, 85, 85, 0.36);
+    background: rgba(239, 85, 85, 0.1);
+  }
+
+  .menu-render-events strong {
+    color: var(--danger);
+  }
+
+  .menu-render-speed {
+    min-width: 94px;
+  }
+
+  .menu-render-stacked span {
+    color: var(--ink-2);
+    font-size: 7.5px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  .menu-render-stacked strong {
+    color: var(--ink);
+    font-size: 10px;
+    line-height: 1;
+    font-weight: 700;
+  }
+
+  .menu-render-throughput {
+    min-width: 92px;
+    padding: 5px 10px;
+    display: grid;
+    gap: 1px;
+  }
+
+  .menu-render-throughput span {
+    display: grid;
+    grid-template-columns: 10px 1fr auto;
+    gap: 5px;
+    align-items: baseline;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .menu-render-throughput b {
+    font-size: 9px;
+    font-weight: 700;
+  }
+
+  .menu-render-throughput strong,
+  .menu-render-throughput em {
+    font-size: 9px;
+    font-style: normal;
+    font-weight: 500;
+  }
+
+  .menu-render-normal {
+    min-width: 96px;
+    padding: 0 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+
+  .menu-render-normal .symbol {
+    color: var(--ink);
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  .menu-render-normal strong {
+    color: var(--ink);
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 700;
+  }
+
+  .menu-render-warning {
+    border-color: rgba(214, 141, 56, 0.46);
+    background: rgba(214, 141, 56, 0.14);
+  }
+
+  .menu-render-warning .symbol {
+    color: var(--accent);
+  }
+
+  .event-preview,
+  .obstruction-preview,
+  .compass-preview,
+  .hardware-preview,
+  .device-preview,
+  .radio-preview,
+  .speed-preview,
+  .partial-preview {
+    width: 100%;
+    max-width: 190px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-m);
+    background: #0b0b0b;
+  }
+
+  .event-preview {
+    padding: 10px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .event-bars {
+    height: 28px;
+    display: flex;
+    align-items: end;
+    gap: 18px;
+    border-bottom: 1px dashed rgba(244, 244, 241, 0.14);
+  }
+
+  .event-bars i {
+    display: block;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--danger);
+  }
+
+  .event-bars i:nth-child(1) {
+    height: 20px;
+  }
+
+  .event-bars i:nth-child(2) {
+    height: 12px;
+  }
+
+  .event-bars i:nth-child(3) {
+    height: 26px;
+  }
+
+  .event-row-mini {
+    min-height: 26px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
+  }
+
+  .event-row-mini span,
+  .event-row-mini em {
+    color: var(--ink-3);
+    font-size: 10px;
+    font-style: normal;
+  }
+
+  .event-row-mini strong {
+    color: var(--ink);
+    font-size: 11px;
+  }
+
+  .event-row-mini em {
+    color: var(--danger);
+    font-weight: 700;
+  }
+
+  .obstruction-preview {
+    position: relative;
+    aspect-ratio: 1.6;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 52%, rgba(244, 244, 241, 0.12), transparent 56%),
+      #070707;
+  }
+
+  .obstruction-preview::before,
+  .compass-preview::before {
+    content: "";
+    position: absolute;
+    inset: 16px 28px;
+    border: 1px dashed rgba(244, 244, 241, 0.18);
+    border-radius: 50%;
+  }
+
+  .obstruction-preview span {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--danger);
+  }
+
+  .obstruction-preview span:nth-child(1) { left: 28%; top: 34%; }
+  .obstruction-preview span:nth-child(2) { left: 58%; top: 28%; background: rgba(244, 244, 241, 0.85); }
+  .obstruction-preview span:nth-child(3) { left: 67%; top: 58%; }
+  .obstruction-preview span:nth-child(4) { left: 42%; top: 68%; background: rgba(244, 244, 241, 0.75); }
+  .obstruction-preview span:nth-child(5) { left: 76%; top: 42%; background: rgba(239, 85, 85, 0.75); }
+
+  .obstruction-preview strong {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    color: var(--ink);
+    font-size: 14px;
+  }
+
+  .compass-preview {
+    position: relative;
+    aspect-ratio: 1.6;
+    overflow: hidden;
+  }
+
+  .compass-preview span {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--ink-3);
+    font-size: 10px;
+  }
+
+  .compass-preview b {
+    position: absolute;
+    left: 53%;
+    top: 34%;
+    width: 0;
+    height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-bottom: 34px solid var(--accent);
+    transform: rotate(28deg);
+    transform-origin: 50% 70%;
+  }
+
+  .compass-preview em {
+    position: absolute;
+    bottom: 9px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--ink-3);
+    font-size: 10px;
+    font-style: normal;
+  }
+
+  .hardware-preview,
+  .radio-preview,
+  .speed-preview {
+    padding: 11px;
+    display: grid;
+    gap: 3px;
+  }
+
+  .hardware-preview span,
+  .radio-preview span,
+  .speed-preview span,
+  .partial-preview span {
+    color: var(--ink-3);
+    font-size: 10px;
+  }
+
+  .hardware-preview strong,
+  .device-preview strong {
+    color: var(--ink);
+    font-size: 13px;
+  }
+
+  .hardware-preview em,
+  .radio-preview em,
+  .speed-preview em {
+    color: var(--ink-3);
+    font-size: 10px;
+    font-style: normal;
+  }
+
+  .device-preview {
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .device-preview div {
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+  }
+
+  .device-preview span {
+    color: var(--ink-3);
+    font-size: 10px;
+  }
+
+  .device-preview i {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--success);
+  }
+
+  .radio-preview {
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+  }
+
+  .radio-preview span {
+    grid-column: 1 / -1;
+  }
+
+  .radio-preview strong,
+  .speed-preview strong {
+    color: var(--ink);
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .speed-preview {
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+  }
+
+  .speed-preview span {
+    grid-column: 1 / -1;
+  }
+
+  .partial-preview {
+    max-width: 124px;
+    margin: -8px auto 0;
+    padding: 7px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-color: rgba(214, 141, 56, 0.24);
+    background: rgba(214, 141, 56, 0.08);
+  }
+
+  .partial-preview strong {
+    color: var(--ink);
+    font-size: 12px;
+  }
+
+  .toolkit-card h3 {
+    margin: auto 0 var(--space-xs);
+    color: var(--ink);
+    font-size: 20px;
+    line-height: 1.1;
+  }
+
+  .toolkit-card p {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .faq {
+    border-top: 1px solid var(--hairline);
+    background: var(--bg-soft);
+  }
+
+  .faq-inner {
+    max-width: var(--max);
+    margin: 0 auto;
+    display: grid;
+    gap: var(--space-2xl);
+    align-items: start;
+  }
+
+  @media (min-width: 920px) {
+    .faq-inner {
+      grid-template-columns: minmax(260px, 0.7fr) minmax(0, 1.3fr);
+    }
+  }
+
+  .faq-list {
+    display: grid;
+    gap: var(--space-s);
+  }
+
+  .faq-group-label {
+    margin: var(--space-l) 0 var(--space-xs);
+    color: var(--accent);
+    font-size: 12px;
+    line-height: 1;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .faq-list details {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-l);
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color 180ms cubic-bezier(0.25, 1, 0.5, 1),
+      background 180ms cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  .faq-list details[open] {
+    border-color: var(--hairline-strong);
+    background: var(--surface-2);
+  }
+
+  .faq-list summary {
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-l);
+    padding: var(--space-m) var(--space-l);
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: 700;
+    list-style: none;
+  }
+
+  .faq-list summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-list summary::after {
+    content: "+";
+    color: var(--ink-3);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 18px;
+    line-height: 1;
+    transition: color 180ms cubic-bezier(0.25, 1, 0.5, 1),
+      transform 180ms cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  .faq-list details[open] summary::after {
+    color: var(--accent);
+    transform: rotate(45deg);
+  }
+
+  .faq-panel {
+    overflow: hidden;
+  }
+
+  .faq-list p {
+    margin: 0;
+    padding: 0 var(--space-l) var(--space-l);
+    color: var(--ink-2);
+    line-height: 1.62;
+  }
+
+  .final-cta {
+    padding: clamp(70px, 10vw, 130px) var(--space-l);
+    border-top: 1px solid var(--hairline);
+    background:
+      linear-gradient(rgba(244, 244, 241, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(244, 244, 241, 0.045) 1px, transparent 1px),
+      #0a0a0a;
+    background-size: 44px 44px;
+  }
+
+  .final-cta-inner {
+    max-width: 820px;
+    margin: 0 auto;
+    display: grid;
+    justify-items: start;
+    gap: var(--space-l);
+  }
+
+  .final-cta h2 {
+    margin: 0;
+  }
+
+  .cta-inverse {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--black);
+  }
+
+  .cta-inverse:hover {
+    color: var(--black);
+  }
+
+  @media (max-width: 720px) {
+    .topbar {
+      position: relative;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--bg);
+    }
+
+    .topbar-inner {
+      align-items: flex-start;
+      flex-direction: column;
+      justify-content: center;
+      min-height: auto;
+      padding: var(--space-m) var(--space-l);
+    }
+
+    .topnav {
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 0 var(--space-m);
+    }
+
+    .menu-bar-story {
+      padding-inline: 0;
+      overflow-x: hidden;
+    }
+
+    .menu-bar-story > .section-head {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      padding-inline: var(--space-l);
+    }
+
+    .menu-bar-story-grid {
+      width: 100%;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-m);
+      overflow: hidden;
+    }
+
+    .desktop-stage-wrap {
+      width: 100%;
+      max-width: 100%;
+      position: relative;
+      top: auto;
+      padding-inline: var(--space-l);
+      order: 2;
+      box-sizing: border-box;
+    }
+
+    .mac-desktop {
+      width: 100%;
+      min-height: min(500px, 62svh);
+    }
+
+    .mac-menu-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      min-height: 78px;
+      padding: 10px;
+    }
+
+    .mac-menu-left {
+      display: flex;
+      min-height: 20px;
+      padding-right: 96px;
+    }
+
+    .mac-menu-right {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+    }
+
+    .mac-menu-items {
+      width: 100%;
+      max-width: 100%;
+      justify-content: flex-start;
+      padding-right: 0;
+    }
+
+    .desktop-popover {
+      top: 8px;
+      width: min(330px, calc(100% - 28px));
+    }
+
+    .desktop-popovers {
+      height: min(422px, calc(62svh - 78px));
+    }
+
+    .desktop-popover-frame {
+      max-height: min(382px, calc(62svh - 116px));
+    }
+
+    .menu-bar-scroll-steps {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      display: flex;
+      gap: var(--space-m);
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding-inline: var(--space-l);
+      padding-top: var(--space-xs);
+      padding-bottom: var(--space-s);
+      scroll-padding-inline: var(--space-l);
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      order: 1;
+    }
+
+    .menu-bar-scroll-steps::-webkit-scrollbar {
+      display: none;
+    }
+
+    .menu-step {
+      flex: 0 0 min(58vw, 210px);
+      min-height: auto;
+      justify-content: center;
+      gap: 6px;
+      padding: 14px 16px;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+      cursor: pointer;
+    }
+
+    .menu-step > span {
+      font-size: 11px;
+    }
+
+    .menu-step h3 {
+      font-size: 17px;
+      line-height: 1.05;
+    }
+
+    .menu-step p {
+      display: none;
+    }
+
+  }
+</style>
